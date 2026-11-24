@@ -22,13 +22,16 @@ public class CreateDoctorFromDemoCommandHandler : IRequestHandler<CreateDoctorFr
     private readonly IEmailService _emailService;
     private readonly IUnitOfWork _unitOfWork;
 
+    private readonly ISystemLogService _systemLogService;
+
     public CreateDoctorFromDemoCommandHandler(
         IGenericRepository<DemoRequest> demoRequestRepository,
         IGenericRepository<User> userRepository,
         IGenericRepository<Role> roleRepository,
         IPasswordHasher<User> passwordHasher,
         IEmailService emailService,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ISystemLogService systemLogService)
     {
         _demoRequestRepository = demoRequestRepository;
         _userRepository = userRepository;
@@ -36,6 +39,7 @@ public class CreateDoctorFromDemoCommandHandler : IRequestHandler<CreateDoctorFr
         _passwordHasher = passwordHasher;
         _emailService = emailService;
         _unitOfWork = unitOfWork;
+        _systemLogService = systemLogService;
     }
 
     public async Task<bool> Handle(CreateDoctorFromDemoCommand request, CancellationToken cancellationToken)
@@ -100,6 +104,13 @@ public class CreateDoctorFromDemoCommandHandler : IRequestHandler<CreateDoctorFr
         await _demoRequestRepository.UpdateAsync(demoRequest, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // Record audit log
+        _systemLogService.Log(
+            "AUDIT",
+            "DoctorApproved",
+            $"Admin approved demo request for Dr. {firstName} {lastName} ({demoRequest.Specialization}). Account created and credentials dispatched to {user.Email}.",
+            $"RequestId: {demoRequest.Id}, UserId: {user.Id}");
 
         // Send Welcome Email
         await _emailService.SendWelcomeEmailAsync(user.Email, $"{firstName} {lastName}", tempPassword);

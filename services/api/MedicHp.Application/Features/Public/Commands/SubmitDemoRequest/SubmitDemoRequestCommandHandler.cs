@@ -19,18 +19,22 @@ public class SubmitDemoRequestCommandHandler : IRequestHandler<SubmitDemoRequest
     private readonly ILogger<SubmitDemoRequestCommandHandler> _logger;
     private readonly IConfiguration _configuration;
 
+    private readonly ISystemLogService _systemLogService;
+
     public SubmitDemoRequestCommandHandler(
         IGenericRepository<DemoRequest> demoRequestRepository, 
         IUnitOfWork unitOfWork,
         IServiceProvider serviceProvider,
         ILogger<SubmitDemoRequestCommandHandler> logger,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ISystemLogService systemLogService)
     {
         _demoRequestRepository = demoRequestRepository;
         _unitOfWork = unitOfWork;
         _serviceProvider = serviceProvider;
         _logger = logger;
         _configuration = configuration;
+        _systemLogService = systemLogService;
     }
 
     public async Task<Guid> Handle(SubmitDemoRequestCommand request, CancellationToken cancellationToken)
@@ -56,10 +60,18 @@ public class SubmitDemoRequestCommandHandler : IRequestHandler<SubmitDemoRequest
         await _demoRequestRepository.AddAsync(demoRequest, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        // Record real-time log event for admin dashboard
+        _systemLogService.Log(
+            "AUDIT", 
+            "DemoRequest", 
+            $"Doctor Demo Request received from {demoRequest.FullName} ({demoRequest.Specialization}, {demoRequest.City})", 
+            $"Email: {demoRequest.Email}, Phone: {demoRequest.PhoneNumber}, Clinic: {demoRequest.ClinicOrHospital}");
+
         // Safely send emails without blocking or failing the request
         try
         {
-            var adminEmail = _configuration["ADMIN_EMAIL"] ?? "admin@medichp.com";
+            var adminEmail = _configuration["ADMIN_EMAIL"] 
+                ?? "medichp.official@gmail.com";
             
             // Fire and forget using Task.Run to not block the response and avoid 500 on email failure
             _ = Task.Run(async () =>

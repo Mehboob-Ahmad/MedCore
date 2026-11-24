@@ -20,6 +20,10 @@ public class FilesController : ControllerBase
         _mediator = mediator;
     }
 
+    private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10MB max limit
+    private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".pdf" };
+    private static readonly string[] AllowedContentTypes = { "image/jpeg", "image/png", "image/webp", "application/pdf" };
+
     [HttpPost("upload")]
     [AllowAnonymous] // Allow anonymous for registration documents
     public async Task<IActionResult> UploadFile(IFormFile file, [FromForm] string purpose = "General")
@@ -27,8 +31,17 @@ public class FilesController : ControllerBase
         if (file == null || file.Length == 0)
             return BadRequest(new { success = false, message = "No file uploaded." });
 
-        var allowedContentTypes = new[] { "image/jpeg", "image/png", "image/gif", "application/pdf" };
-        if (!System.Linq.Enumerable.Contains(allowedContentTypes, file.ContentType.ToLower()))
+        if (file.Length > MaxFileSizeBytes)
+            return BadRequest(new { success = false, message = "File size exceeds the maximum limit of 10MB." });
+
+        var rawExt = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(rawExt) || !System.Linq.Enumerable.Contains(AllowedExtensions, rawExt))
+        {
+            return BadRequest(new { success = false, message = "Invalid file type. Only JPG, PNG, WEBP, and PDF files are allowed." });
+        }
+
+        var contentType = file.ContentType.ToLowerInvariant();
+        if (!System.Linq.Enumerable.Contains(AllowedContentTypes, contentType))
         {
             return BadRequest(new { success = false, message = "Only PDF and image files are allowed." });
         }
@@ -37,19 +50,21 @@ public class FilesController : ControllerBase
         if (!Directory.Exists(uploadsFolder))
             Directory.CreateDirectory(uploadsFolder);
 
-        var uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
-        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+        // Mitigate path traversal and script execution: always generate an unpredictable cryptographically secure GUID name
+        var safeFileName = $"{Guid.NewGuid():N}{rawExt}";
+        var filePath = Path.Combine(uploadsFolder, safeFileName);
 
         using (var stream = new FileStream(filePath, FileMode.Create))
         {
             await file.CopyToAsync(stream);
         }
 
+        var sanitizedOriginalName = Path.GetFileName(file.FileName);
         var command = new CreateFileMetadataCommand
         {
-            FileName = file.FileName,
-            StoragePath = $"/uploads/{uniqueFileName}",
-            ContentType = file.ContentType,
+            FileName = sanitizedOriginalName,
+            StoragePath = $"/uploads/{safeFileName}",
+            ContentType = contentType,
             FileSizeBytes = file.Length,
             Purpose = purpose
         };

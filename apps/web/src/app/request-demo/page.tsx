@@ -88,10 +88,10 @@ export default function RequestDemoPage() {
                 <Button className="w-full bg-[var(--color-primary-600)] hover:bg-blue-700">Return to Homepage</Button>
               </Link>
               <a 
-                href="mailto:medcore.pk.official@gmail.com"
+                href="mailto:medichp.official@gmail.com"
                 className="text-xs text-gray-500 hover:text-[var(--color-primary-600)] dark:text-gray-400"
               >
-                Questions? Email us at medcore.pk.official@gmail.com
+                Questions? Email us at medichp.official@gmail.com
               </a>
             </div>
           </CardContent>

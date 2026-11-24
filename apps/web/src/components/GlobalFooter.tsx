@@ -44,19 +44,18 @@ export function GlobalFooter() {
           <div className="flex flex-wrap justify-center gap-6 text-sm font-medium text-gray-600 dark:text-gray-300">
             <a href="/features" className="hover:text-[var(--color-primary-600)] transition-colors">Features</a>
             <a href="/request-demo" className="hover:text-[var(--color-primary-600)] transition-colors">Request a Demo</a>
-            <a href="/register/doctor" className="hover:text-[var(--color-primary-600)] transition-colors">Doctor Onboarding</a>
             <a href="/login" className="hover:text-[var(--color-primary-600)] transition-colors">Sign In</a>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4">
             {/* Clickable mail with clear label and icon */}
             <a 
-              href="mailto:medcore.pk.official@gmail.com" 
+              href="mailto:medichp.official@gmail.com" 
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-50 dark:bg-slate-800 text-sm font-medium text-[var(--color-primary-600)] dark:text-sky-400 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors"
               title="Send us an email"
             >
               <Mail className="w-4 h-4 shrink-0" />
-              <span>medcore.pk.official@gmail.com</span>
+              <span>medichp.official@gmail.com</span>
             </a>
 
             <a 

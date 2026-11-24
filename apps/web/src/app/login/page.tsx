@@ -148,13 +148,7 @@ export default function LoginPage() {
 
           <CardFooter className="flex flex-col gap-2 border-t border-gray-100 dark:border-slate-700/50 py-4 text-center text-xs text-gray-500 dark:text-gray-400">
             <div>
-              New healthcare provider?{" "}
-              <Link href="/register/doctor" className="font-semibold text-[var(--color-primary-600)] dark:text-sky-400 hover:underline">
-                Join as a Doctor
-              </Link>
-            </div>
-            <div>
-              Want an institutional walkthrough?{" "}
+              Healthcare practitioner looking to join?{" "}
               <Link href="/request-demo" className="font-semibold text-[var(--color-primary-600)] dark:text-sky-400 hover:underline">
                 Request a Demo
               </Link>

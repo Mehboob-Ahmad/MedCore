@@ -10,16 +10,42 @@ namespace MedicHp.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/admin")]
-[Authorize(Roles = "SystemAdmin")]
+[Authorize(Roles = "SystemAdmin,Admin")]
 public class AdminController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ICurrentUserService _currentUserService;
 
-    public AdminController(IMediator mediator, ICurrentUserService currentUserService)
+    private readonly MedicHp.Application.Common.ISystemLogService _systemLogService;
+
+    public AdminController(
+        IMediator mediator, 
+        ICurrentUserService currentUserService,
+        MedicHp.Application.Common.ISystemLogService systemLogService)
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
+        _systemLogService = systemLogService;
+    }
+
+    /// <summary>
+    /// Get real-time system logs for admin panel
+    /// </summary>
+    [HttpGet("logs")]
+    public IActionResult GetLogs([FromQuery] string? level, [FromQuery] string? search, [FromQuery] int limit = 100)
+    {
+        var logs = _systemLogService.GetLogs(level, search, limit);
+        return Ok(new { success = true, data = logs });
+    }
+
+    /// <summary>
+    /// Clear real-time system logs buffer
+    /// </summary>
+    [HttpDelete("logs")]
+    public IActionResult ClearLogs()
+    {
+        _systemLogService.Clear();
+        return Ok(new { success = true, message = "System log buffer cleared successfully." });
     }
 
     /// <summary>

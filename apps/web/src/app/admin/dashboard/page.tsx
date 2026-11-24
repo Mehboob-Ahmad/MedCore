@@ -5,8 +5,9 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@medichp/ui";
 import { Button } from "@medichp/ui";
 import { Input } from "@medichp/ui";
-import { Users, Activity, Mail, Loader2 } from "lucide-react";
+import { Users, Activity, Mail, Loader2, Terminal, ArrowRight, ShieldCheck } from "lucide-react";
 import { AdminService, AuthService } from "@medichp/api-client";
+import Link from "next/link";
 
 export default function AdminDashboard() {
   const [inviteForm, setInviteForm] = useState({
@@ -17,6 +18,7 @@ export default function AdminDashboard() {
   });
   const [loading, setLoading] = useState(false);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [recentLogs, setRecentLogs] = useState<any[]>([]);
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalDoctors: 0,
@@ -25,19 +27,40 @@ export default function AdminDashboard() {
   });
 
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchData = async () => {
       try {
-        const response = await AdminService.getStats();
-        if (response.success) {
-          setStats(response.data);
+        const [statsRes, logsRes] = await Promise.allSettled([
+          AdminService.getStats(),
+          AdminService.getLogs({ limit: 5 })
+        ]);
+
+        if (statsRes.status === "fulfilled" && statsRes.value?.success) {
+          setStats(statsRes.value.data);
+        }
+
+        if (logsRes.status === "fulfilled" && logsRes.value?.success && logsRes.value.data) {
+          setRecentLogs(logsRes.value.data);
         }
       } catch (error) {
-        console.error("Failed to fetch admin stats", error);
+        console.error("Failed to fetch admin data", error);
       } finally {
         setStatsLoading(false);
       }
     };
-    fetchStats();
+
+    fetchData();
+
+    // Poll live logs every 3 seconds
+    const interval = setInterval(async () => {
+      try {
+        const logsRes = await AdminService.getLogs({ limit: 5 });
+        if (logsRes?.success && logsRes.data) {
+          setRecentLogs(logsRes.data);
+        }
+      } catch {}
+    }, 3000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const handleInvite = async (e: React.FormEvent) => {
@@ -63,9 +86,12 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Admin Overview</h1>
           <p className="text-gray-500 dark:text-gray-400">System status and administrative actions.</p>
         </div>
-        <Button variant="outline" className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">
-          Export Logs
-        </Button>
+        <Link href="/admin/logs">
+          <Button variant="outline" className="border-indigo-200 text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 flex items-center gap-2">
+            <Terminal className="w-4 h-4" />
+            <span>View Live Logs</span>
+          </Button>
+        </Link>
       </div>
 
       {statsLoading ? (
@@ -116,7 +142,52 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <h2 className="text-xl font-bold text-gray-900 dark:text-white pt-4">System Administration</h2>
+      {/* Live Activity & Telemetry Widget */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Real-Time Activity Stream</h2>
+          </div>
+          <Link href="/admin/logs" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+            Open Full Log Console <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <Card className="bg-slate-950 text-slate-200 border-slate-800 font-mono text-xs overflow-hidden shadow-lg">
+          <CardContent className="p-0 divide-y divide-slate-900">
+            {recentLogs.length === 0 ? (
+              <div className="p-6 text-center text-slate-500">
+                Listening for real-time telemetry events...
+              </div>
+            ) : (
+              recentLogs.map((log) => (
+                <div key={log.id} className="p-3.5 flex items-start justify-between gap-3 hover:bg-slate-900/60 transition-colors">
+                  <div className="space-y-0.5 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(log.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        log.level === 'ERROR' ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
+                        log.level === 'WARN' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
+                        log.level === 'AUDIT' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
+                        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                      }`}>
+                        {log.level}
+                      </span>
+                      <span className="text-[10px] text-slate-400">[{log.category}]</span>
+                    </div>
+                    <p className="text-slate-200 font-normal pt-0.5">{log.message}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <h2 className="text-xl font-bold text-gray-900 dark:text-white pt-2">System Administration</h2>
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
         <Card>
           <CardContent className="p-6 max-w-xl">

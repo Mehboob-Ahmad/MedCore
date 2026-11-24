@@ -1,8 +1,17 @@
 import axios from 'axios';
 
-// Base URL configuration - points to the .NET API
-// Forcing Render URL directly to bypass Vercel environment variable caching issues
-const API_BASE_URL = 'https://medichp.onrender.com/api/v1';
+// Base URL configuration - dynamically resolve between environment, proxy or cloud fallback
+const getApiBaseUrl = () => {
+  if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  if (typeof window !== 'undefined') {
+    return '/api/v1';
+  }
+  return 'https://medichp.onrender.com/api/v1';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -326,6 +335,18 @@ export const AdminService = {
   },
   createDoctorFromDemo: async (id: string) => {
     const response = await apiClient.post(`/admin/demo-requests/${id}/create-doctor`);
+    return response.data;
+  },
+  getLogs: async (params?: { level?: string; search?: string; limit?: number }) => {
+    const query = new URLSearchParams();
+    if (params?.level) query.append('level', params.level);
+    if (params?.search) query.append('search', params.search);
+    if (params?.limit) query.append('limit', params.limit.toString());
+    const response = await apiClient.get(`/admin/logs?${query.toString()}`);
+    return response.data;
+  },
+  clearLogs: async () => {
+    const response = await apiClient.delete('/admin/logs');
     return response.data;
   }
 };

@@ -12,6 +12,7 @@ namespace MedicHp.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/auth")]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("AuthLimiter")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

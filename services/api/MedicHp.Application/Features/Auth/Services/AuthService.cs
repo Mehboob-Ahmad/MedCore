@@ -31,6 +31,7 @@ public class AuthService : IAuthService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
     private readonly IConfiguration _configuration;
+    private readonly ISystemLogService _systemLogService;
 
     public AuthService(
         IGenericRepository<User> userRepository,
@@ -44,7 +45,8 @@ public class AuthService : IAuthService
         IEmailService emailService,
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ISystemLogService systemLogService)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
@@ -58,6 +60,7 @@ public class AuthService : IAuthService
         _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
         _configuration = configuration;
+        _systemLogService = systemLogService;
     }
 
     public async Task<TokenResponseDto> LoginAsync(LoginDto request)
@@ -147,6 +150,9 @@ public class AuthService : IAuthService
         await _refreshTokenRepository.AddAsync(refreshToken);
         await _unitOfWork.SaveChangesAsync();
 
+        var primaryRole = user.UserRoles?.FirstOrDefault()?.Role?.Name ?? "User";
+        _systemLogService.Log("INFO", "Auth", $"User logged in: {user.Email} (Role: {primaryRole})");
+
         return new TokenResponseDto
         {
             AccessToken = accessToken,
@@ -208,7 +214,22 @@ public class AuthService : IAuthService
         await _userRepository.UpdateAsync(user);
         await _unitOfWork.SaveChangesAsync();
 
-        await _emailService.SendVerificationEmailAsync(user.Email, otp);
+        // Record real-time audit log
+        _systemLogService.Log("AUDIT", "PatientRegister", $"New Patient registered: {user.FirstName} {user.LastName} ({user.Email})", $"Phone: {user.PhoneNumber}");
+
+        // Send OTP verification email in background without blocking response or throwing 500
+        var recipientEmail = user.Email;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _emailService.SendVerificationEmailAsync(recipientEmail, otp);
+            }
+            catch (Exception ex)
+            {
+                _systemLogService.Log("WARN", "EmailService", $"Failed to send verification email to {recipientEmail}: {ex.Message}");
+            }
+        });
 
         return MapToDto(user);
     }

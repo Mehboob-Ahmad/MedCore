@@ -6,7 +6,7 @@ const cspHeader = `
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data:;
     font-src 'self';
-    connect-src 'self' ws://localhost:3000 wss://localhost:3000 http://localhost:5000 https://api.medichp.com https://medichp.onrender.com;
+    connect-src 'self' ws://localhost:3000 wss://localhost:3000 http://localhost:5000 http://localhost:5188 ws://localhost:5188 https://api.medichp.com https://medichp.onrender.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';
@@ -30,10 +30,11 @@ const nextConfig: NextConfig = {
     ],
   },
   async rewrites() {
+    const backendTarget = process.env.BACKEND_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5188' : 'https://medichp.onrender.com');
     return [
       {
         source: '/api/:path*',
-        destination: 'https://medichp.onrender.com/api/:path*',
+        destination: `${backendTarget}/api/:path*`,
       },
     ];
   },

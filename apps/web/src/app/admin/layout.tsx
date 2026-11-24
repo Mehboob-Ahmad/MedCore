@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, UserPlus, Settings, LogOut, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Users, UserPlus, Settings, LogOut, ClipboardList, Terminal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
@@ -57,6 +57,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <UserPlus className="w-5 h-5" />
               <span>Invite Admin</span>
             </Link>
+            <Link href="/admin/logs" className={getDesktopLinkClass("/admin/logs")}>
+              <Terminal className="w-5 h-5 text-amber-500" />
+              <span>Real-Time Logs</span>
+            </Link>
             <Link href="/admin/settings" className={getDesktopLinkClass("/admin/settings")}>
               <Settings className="w-5 h-5" />
               <span>Settings</span>
@@ -92,6 +96,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/admin/users" className={getMobileLinkClass("/admin/users")}>
               <Users className="w-6 h-6" />
               <span className="text-[10px] mt-1 font-medium">Users</span>
+            </Link>
+            <Link href="/admin/logs" className={getMobileLinkClass("/admin/logs")}>
+              <Terminal className="w-6 h-6" />
+              <span className="text-[10px] mt-1 font-medium">Logs</span>
             </Link>
             <Link href="/admin/settings" className={getMobileLinkClass("/admin/settings")}>
               <Settings className="w-6 h-6" />

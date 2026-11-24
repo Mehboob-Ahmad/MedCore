@@ -55,6 +55,19 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
+
+    // Strict policy for Auth & public registration endpoints (brute-force defense)
+    options.AddPolicy("AuthLimiter", httpContext =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown_client",
+            factory: partition => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = 15,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 
@@ -104,8 +117,7 @@ builder.Services.AddCors(options =>
                   origin == "https://medichp.com" ||
                   origin.EndsWith(".medichp.co") || 
                   origin == "https://medichp.co" ||
-                  origin.EndsWith(".vercel.app") ||
-                  origin.StartsWith("http://localhost:"))
+                  origin.EndsWith(".vercel.app"))
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials());

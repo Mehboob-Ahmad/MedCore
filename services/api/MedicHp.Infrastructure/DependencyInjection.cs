@@ -29,6 +29,9 @@ public static class DependencyInjection
         services.AddHttpClient<IWhatsAppService, WhatsAppService>();
         services.AddScoped<IWhatsAppNotificationService, WhatsAppNotificationService>();
         
+        // Register System Log Service for real-time admin telemetry
+        services.AddSingleton<ISystemLogService, MedicHp.Infrastructure.Services.Logging.SystemLogService>();
+
         // Register HttpClient for AI Service
         services.AddHttpClient<MedicHp.Application.Features.AI.Interfaces.IAIAssistant, MedicHp.Infrastructure.Services.AI.GemmaAIService>();
 

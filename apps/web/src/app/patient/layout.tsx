@@ -57,7 +57,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
             </Link>
             <Link href="/patient/ai" className={getDesktopLinkClass("/patient/ai")}>
               <Sparkles className="w-5 h-5" />
-              <span>AI Assistant</span>
+              <span>AI Health Agent</span>
             </Link>
             <Link href="/patient/profile" className={getDesktopLinkClass("/patient/profile")}>
               <User className="w-5 h-5" />
@@ -90,7 +90,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
             </Link>
             <Link href="/patient/ai" className={getMobileLinkClass("/patient/ai")}>
               <Sparkles className="w-6 h-6" />
-              <span className="text-[10px] mt-1 font-medium">AI Chat</span>
+              <span className="text-[10px] mt-1 font-medium">AI Agent</span>
             </Link>
             <Link href="/patient/profile" className={getMobileLinkClass("/patient/profile")}>
               <User className="w-6 h-6" />

@@ -7,6 +7,7 @@ namespace MedicHp.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/public")]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("AuthLimiter")]
 public class PublicController : ControllerBase
 {
     private readonly IMediator _mediator;

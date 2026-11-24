@@ -49,7 +49,7 @@ export default function RegisterPage() {
           </Link>
 
           {/* Doctor Card */}
-          <Link href="/register/doctor">
+          <Link href="/request-demo">
             <motion.div whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }}>
               <Card className="border-2 border-transparent hover:border-slate-800 dark:hover:border-slate-400 transition-all cursor-pointer h-full shadow-lg hover:shadow-xl">
                 <CardContent className="pt-8 pb-8 flex flex-col items-center text-center gap-4">
@@ -57,13 +57,13 @@ export default function RegisterPage() {
                     <BriefcaseMedical className="w-8 h-8 text-slate-700 dark:text-slate-300" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">Sign up as Doctor</h2>
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">Healthcare Providers</h2>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Join MedicHp to grow your practice and connect with patients.
+                      Doctor onboarding requires credentials review & demo access first.
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-2">
-                    Continue →
+                    Request a Demo →
                   </span>
                 </CardContent>
               </Card>

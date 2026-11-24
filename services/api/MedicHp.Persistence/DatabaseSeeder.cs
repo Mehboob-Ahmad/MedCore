@@ -48,36 +48,45 @@ public static class DatabaseSeeder
                 await context.UserRoles.AddAsync(new UserRole { UserId = admin1.Id, RoleId = sysAdminRole.Id, AssignedAt = DateTime.UtcNow });
             }
 
-            // Rename old admin if exists
-            var oldAdmin = await context.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == "MEHBOOBAHMAD122005@GMAIL.COM");
-            if (oldAdmin != null)
+            // Admin 2: Medic Hp (medichp.official@gmail.com / admin123)
+            var targetAdmin = await context.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == "MEDICHP.OFFICIAL@GMAIL.COM");
+            if (targetAdmin == null)
             {
-                oldAdmin.Email = "medcore.pk.official@gmail.com";
-                oldAdmin.NormalizedEmail = "MEDCORE.PK.OFFICIAL@GMAIL.COM";
-                oldAdmin.FirstName = "Medic";
-                oldAdmin.LastName = "Hp";
-                await context.SaveChangesAsync();
-            }
+                var prevAdmin = await context.Users.FirstOrDefaultAsync(u => 
+                    u.NormalizedEmail == "MEDCORE.PK.OFFICIAL@GMAIL.COM" || 
+                    u.NormalizedEmail == "MEHBOOBAHMAD122005@GMAIL.COM");
 
-            // Admin 2: Medic Hp
-            if (!await context.Users.AnyAsync(u => u.NormalizedEmail == "MEDCORE.PK.OFFICIAL@GMAIL.COM"))
-            {
-                var admin2 = new User
+                if (prevAdmin != null)
                 {
-                    FirstName = "Medic",
-                    LastName = "Hp",
-                    Email = "medcore.pk.official@gmail.com",
-                    NormalizedEmail = "MEDCORE.PK.OFFICIAL@GMAIL.COM",
-                    EmailConfirmed = true,
-                    PhoneNumber = "+923000000002",
-                    PhoneNumberConfirmed = true,
-                    AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active
-                };
-                admin2.PasswordHash = hasher.HashPassword(admin2, "admin123");
-                await context.Users.AddAsync(admin2);
-                await context.SaveChangesAsync();
+                    prevAdmin.Email = "medichp.official@gmail.com";
+                    prevAdmin.NormalizedEmail = "MEDICHP.OFFICIAL@GMAIL.COM";
+                    prevAdmin.FirstName = "Medic";
+                    prevAdmin.LastName = "Hp";
+                    prevAdmin.EmailConfirmed = true;
+                    prevAdmin.AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active;
+                    prevAdmin.PasswordHash = hasher.HashPassword(prevAdmin, "admin123");
+                    await context.SaveChangesAsync();
+                }
+                else
+                {
+                    var admin2 = new User
+                    {
+                        FirstName = "Medic",
+                        LastName = "Hp",
+                        Email = "medichp.official@gmail.com",
+                        NormalizedEmail = "MEDICHP.OFFICIAL@GMAIL.COM",
+                        EmailConfirmed = true,
+                        PhoneNumber = "+923000000002",
+                        PhoneNumberConfirmed = true,
+                        AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active
+                    };
+                    admin2.PasswordHash = hasher.HashPassword(admin2, "admin123");
+                    await context.Users.AddAsync(admin2);
+                    await context.SaveChangesAsync();
 
-                await context.UserRoles.AddAsync(new UserRole { UserId = admin2.Id, RoleId = sysAdminRole.Id, AssignedAt = DateTime.UtcNow });
+                    await context.UserRoles.AddAsync(new UserRole { UserId = admin2.Id, RoleId = sysAdminRole.Id, AssignedAt = DateTime.UtcNow });
+                    await context.SaveChangesAsync();
+                }
             }
             await context.SaveChangesAsync();
 

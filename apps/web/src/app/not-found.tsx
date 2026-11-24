@@ -53,9 +53,9 @@ export default function NotFound() {
             <span>&bull;</span>
             <Link href="/login" className="hover:underline">Sign In</Link>
             <span>&bull;</span>
-            <Link href="/register/doctor" className="hover:underline">Doctor Registration</Link>
+            <Link href="/request-demo" className="hover:underline">Request a Demo</Link>
             <span>&bull;</span>
-            <a href="mailto:medcore.pk.official@gmail.com" className="inline-flex items-center gap-1 hover:underline">
+            <a href="mailto:medichp.official@gmail.com" className="inline-flex items-center gap-1 hover:underline">
               <Mail className="w-3.5 h-3.5" /> Contact Support
             </a>
           </div>

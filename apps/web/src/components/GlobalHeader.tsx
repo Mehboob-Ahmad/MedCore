@@ -131,11 +131,11 @@ export function GlobalHeader() {
                       Log in
                     </Link>
                     <Link 
-                      href="/register/doctor" 
+                      href="/request-demo" 
                       className="w-full text-center py-2.5 rounded-lg bg-[var(--color-primary-600)] text-white font-semibold shadow hover:bg-blue-700 transition-colors"
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      Join as Doctor
+                      Request a Demo
                     </Link>
                   </div>
                 )}

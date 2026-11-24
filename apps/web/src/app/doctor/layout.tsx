@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Calendar, MessageSquare, User, Clock } from "lucide-react";
+import { LayoutDashboard, Calendar, MessageSquare, User, Clock, Sparkles } from "lucide-react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -63,6 +63,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
               <MessageSquare className="w-5 h-5" />
               <span>Messages</span>
             </Link>
+            <Link href="/doctor/agent" className={getDesktopLinkClass("/doctor/agent")}>
+              <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <span>AI Clinical Agent</span>
+            </Link>
             <Link href="/doctor/profile" className={getDesktopLinkClass("/doctor/profile")}>
               <User className="w-5 h-5" />
               <span>My Profile</span>
@@ -87,6 +91,10 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
             <Link href="/doctor/schedule" className={getMobileLinkClass("/doctor/schedule")}>
               <Calendar className="w-6 h-6" />
               <span className="text-[10px] mt-1 font-medium">Schedule</span>
+            </Link>
+            <Link href="/doctor/agent" className={getMobileLinkClass("/doctor/agent")}>
+              <Sparkles className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-[10px] mt-1 font-medium">AI Agent</span>
             </Link>
             <Link href="/doctor/messages" className={getMobileLinkClass("/doctor/messages")}>
               <MessageSquare className="w-6 h-6" />
