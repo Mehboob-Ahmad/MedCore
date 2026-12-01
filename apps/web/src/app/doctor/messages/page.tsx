@@ -13,7 +13,7 @@ export default function DoctorMessages() {
   const { user } = useAuth();
   const [threads, setThreads] = useState<any[]>([]);
   const [loadingThreads, setLoadingThreads] = useState(true);
-  
+
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -21,7 +21,7 @@ export default function DoctorMessages() {
 
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
-  
+
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -34,7 +34,7 @@ export default function DoctorMessages() {
       try {
         const res = await AuthService.getProfile();
         if (res.success) setMe(res.data);
-      } catch (err) {}
+      } catch (err) { }
     };
     fetchMe();
   }, []);
@@ -104,7 +104,7 @@ export default function DoctorMessages() {
       if (res.success) {
         setMessages(res.data);
       }
-      
+
       // Mark as read
       const unreadCount = threads.find(t => t.id === conversationId)?.unreadCount || 0;
       if (unreadCount > 0) {
@@ -198,7 +198,7 @@ export default function DoctorMessages() {
       mediaRecorder.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const file = new File([audioBlob], "voice_note.webm", { type: 'audio/webm' });
-        
+
         try {
           setSending(true);
           const uploadRes = await ChatService.uploadChatMedia(file);
@@ -241,7 +241,7 @@ export default function DoctorMessages() {
         <div className="p-4 border-b border-gray-100 dark:border-slate-800">
           <h2 className="font-bold text-lg mb-4 text-gray-900 dark:text-white">Patient Messages</h2>
         </div>
-        
+
         {loadingThreads ? (
           <div className="flex justify-center items-center h-full">
             <Loader2 className="w-6 h-6 animate-spin text-gray-500" />
@@ -254,8 +254,8 @@ export default function DoctorMessages() {
         ) : (
           <div className="flex-1 overflow-y-auto">
             {threads.map((thread) => (
-              <div 
-                key={thread.id} 
+              <div
+                key={thread.id}
                 onClick={() => setActiveConversationId(thread.id)}
                 className={`p-4 border-b border-gray-50 dark:border-slate-800/50 cursor-pointer transition-colors ${activeConversationId === thread.id ? 'bg-primary-50 dark:bg-primary-900/20' : thread.unreadCount > 0 ? 'bg-sky-50 dark:bg-sky-900/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
               >
@@ -306,14 +306,14 @@ export default function DoctorMessages() {
                   )}
                 </div>
               </div>
-              
+
               {activeThread?.otherParticipantPhoneNumber && (
                 <a href={`tel:${activeThread.otherParticipantPhoneNumber}`} className="text-gray-400 hover:text-[var(--color-primary-600)] transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
                   <Phone className="w-5 h-5" />
                 </a>
               )}
             </div>
-            
+
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col">
               {loadingMessages && messages.length === 0 ? (
                 <div className="flex justify-center items-center h-full">
@@ -328,13 +328,13 @@ export default function DoctorMessages() {
                     <div key={msg.id || i} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[75%] rounded-2xl px-4 py-2 ${isMine ? 'bg-primary-600 text-white rounded-tr-sm' : 'bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-tl-sm'}`}>
                         {msg.messageType === 'TEXT' && <p className="text-sm">{msg.content}</p>}
-                        
+
                         {msg.messageType === 'IMAGE' && msg.attachmentUrl && (
                           <a href={`https://medichp.onrender.com${msg.attachmentUrl}`} target="_blank" rel="noreferrer">
                             <img src={`https://medichp.onrender.com${msg.attachmentUrl}`} alt="Attachment" className="max-w-full rounded-lg mb-1 max-h-48 object-cover" />
                           </a>
                         )}
-                        
+
                         {msg.messageType === 'VIDEO' && msg.attachmentUrl && (
                           <video src={`https://medichp.onrender.com${msg.attachmentUrl}`} controls className="max-w-full rounded-lg mb-1 max-h-48" />
                         )}
@@ -359,27 +359,27 @@ export default function DoctorMessages() {
 
             <div className="p-3 md:p-4 border-t border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
               <form onSubmit={handleSendMessage} className="flex gap-2 items-center">
-                <input 
-                  type="file" 
-                  accept="image/*,video/*" 
-                  className="hidden" 
-                  ref={fileInputRef} 
-                  onChange={handleFileUpload} 
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  className="hidden"
+                  ref={fileInputRef}
+                  onChange={handleFileUpload}
                 />
-                
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="icon" 
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
                   className="shrink-0 text-gray-500 hover:text-primary-600"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={sending}
                 >
                   <Paperclip className="h-5 w-5" />
                 </Button>
-                
+
                 {isRecording ? (
-                  <Button 
+                  <Button
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -389,7 +389,7 @@ export default function DoctorMessages() {
                     <StopCircle className="h-5 w-5" />
                   </Button>
                 ) : (
-                  <Button 
+                  <Button
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -401,17 +401,17 @@ export default function DoctorMessages() {
                   </Button>
                 )}
 
-                <Input 
+                <Input
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
-                  placeholder={isRecording ? "Recording..." : "Type a message..."} 
-                  className="flex-1 bg-gray-50 dark:bg-slate-800 border-none" 
+                  placeholder={isRecording ? "Recording..." : "Type a message..."}
+                  className="flex-1 bg-gray-50 dark:bg-slate-800 border-none"
                   disabled={sending || isRecording}
                 />
-                
-                <Button 
-                  type="submit" 
-                  size="icon" 
+
+                <Button
+                  type="submit"
+                  size="icon"
                   className="shrink-0 bg-primary-600 hover:bg-primary-700 text-white rounded-full h-10 w-10"
                   disabled={(!messageInput.trim() && !isRecording) || sending}
                 >
