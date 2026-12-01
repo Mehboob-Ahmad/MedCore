@@ -9,4 +9,6 @@ public class GetPatientConsultationHistoryQuery : IRequest<List<ConsultationSumm
 {
     public Guid PatientId { get; set; }
     public Guid UserId { get; set; } // Context user (doctor or patient)
+    public bool IsDoctor { get; set; }
+    public bool IsAdmin { get; set; }
 }

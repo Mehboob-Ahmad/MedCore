@@ -8,4 +8,5 @@ public class UpdateDemoRequestStatusCommand : IRequest<bool>
 {
     public Guid RequestId { get; set; }
     public DemoRequestStatus Status { get; set; }
+    public string? Notes { get; set; }
 }

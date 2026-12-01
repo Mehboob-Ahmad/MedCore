@@ -10,7 +10,7 @@ namespace MedicHp.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/templates")]
-[Authorize]
+[Authorize(Roles = "Doctor,SystemAdmin")]
 public class TemplatesController : ControllerBase
 {
     private readonly IMediator _mediator;

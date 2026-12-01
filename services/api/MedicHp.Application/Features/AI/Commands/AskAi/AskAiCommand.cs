@@ -88,14 +88,22 @@ CLINICAL DATASET IMPACT: Your clinical Q&As contribute to the anonymized emergen
         else
         {
             // Patient Agent: Medically restricted only, trained on doctor dataset for severe emergencies
-            // Pull recent doctor clinical insights to prime patient emergency dataset
-            var recentDoctorAnswers = await _aiMessageRepository.GetAsync(
-                m => m.Role == "model" && m.UserId != request.UserId,
-                include: null,
-                cancellationToken: cancellationToken);
+            // Pull recent verified doctor clinical insights ONLY (never leak other patients' messages)
+            var recentDoctorAnswers = await _aiMessageRepository.GetQueryable()
+                .AsNoTracking()
+                .Where(m => m.Role == "model" && m.UserId != request.UserId)
+                .Join(
+                    _userRepository.GetQueryable().AsNoTracking()
+                        .Where(u => u.UserRoles.Any(ur => ur.Role.NormalizedName == "DOCTOR")),
+                    m => m.UserId,
+                    u => u.Id,
+                    (m, u) => new { m.Content, m.CreatedAt })
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(3)
+                .Select(x => x.Content)
+                .ToListAsync(cancellationToken);
 
-            var doctorDatasetSummary = string.Join("\n---\n", 
-                recentDoctorAnswers.OrderByDescending(m => m.CreatedAt).Take(3).Select(m => m.Content));
+            var doctorDatasetSummary = string.Join("\n---\n", recentDoctorAnswers);
 
             systemContext = $@"You are MediCore's Patient Health & Emergency AI Assistant.
 STRICT DOMAIN RESTRICTION: You are strictly and exclusively restricted to human medical illnesses, symptoms, first-aid measures, health education, and platform doctor bookings.

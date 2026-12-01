@@ -61,10 +61,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full antialiased overflow-x-hidden`}
+      className={`${inter.variable} h-full antialiased overflow-x-clip`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-surface-50 dark:bg-slate-900 text-neutral-900 dark:text-gray-50 overflow-x-hidden selection:bg-sky-500 selection:text-white" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-surface-50 dark:bg-slate-900 text-neutral-900 dark:text-gray-50 overflow-x-clip selection:bg-sky-500 selection:text-white" suppressHydrationWarning>
         <AuthProvider>
           <GlobalHeader />
           <main className="flex-1 flex flex-col w-full overflow-x-hidden">{children}</main>

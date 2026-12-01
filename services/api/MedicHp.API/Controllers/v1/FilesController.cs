@@ -26,6 +26,7 @@ public class FilesController : ControllerBase
 
     [HttpPost("upload")]
     [AllowAnonymous] // Allow anonymous for registration documents
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("AuthLimiter")]
     public async Task<IActionResult> UploadFile(IFormFile file, [FromForm] string purpose = "General")
     {
         if (file == null || file.Length == 0)
@@ -44,6 +45,12 @@ public class FilesController : ControllerBase
         if (!System.Linq.Enumerable.Contains(AllowedContentTypes, contentType))
         {
             return BadRequest(new { success = false, message = "Only PDF and image files are allowed." });
+        }
+
+        // Magic-byte signature check to prevent disguised executables/scripts
+        if (!await HasValidSignatureAsync(file, rawExt))
+        {
+            return BadRequest(new { success = false, message = "File content does not match the declared file type." });
         }
 
         var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
@@ -72,5 +79,23 @@ public class FilesController : ControllerBase
         var fileId = await _mediator.Send(command);
 
         return Ok(new { success = true, fileId = fileId, url = command.StoragePath });
+    }
+
+    private static async Task<bool> HasValidSignatureAsync(IFormFile file, string ext)
+    {
+        var header = new byte[12];
+        await using var stream = file.OpenReadStream();
+        var bytesRead = await stream.ReadAsync(header.AsMemory(0, header.Length));
+        if (bytesRead < 4) return false;
+
+        return ext switch
+        {
+            ".jpg" or ".jpeg" => header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            ".png" => bytesRead >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
+            ".webp" => bytesRead >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                       && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50,
+            ".pdf" => header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46,
+            _ => false
+        };
     }
 }

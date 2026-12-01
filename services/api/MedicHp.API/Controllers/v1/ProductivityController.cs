@@ -17,7 +17,7 @@ namespace MedicHp.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/productivity")]
-[Authorize]
+[Authorize(Roles = "Doctor,SystemAdmin")]
 public class ProductivityController : ControllerBase
 {
     private readonly IMediator _mediator;

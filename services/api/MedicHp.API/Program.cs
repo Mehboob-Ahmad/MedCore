@@ -1,3 +1,4 @@
+using FluentValidation.AspNetCore;
 using MedicHp.API.Middlewares;
 using MedicHp.Application;
 using MedicHp.Infrastructure;
@@ -5,6 +6,7 @@ using MedicHp.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Serilog;
 using System.Text;
 
@@ -30,7 +32,27 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddPersistence(builder.Configuration);
 
 // Add API Configuration
-builder.Services.AddControllers();
+builder.Services.AddMemoryCache();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Return validation failures in the same { success, message } shape the web & mobile clients expect
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var firstError = context.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) ?? "Invalid request.";
+
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new
+            {
+                success = false,
+                message = firstError,
+                errorCode = "VALIDATION_ERROR"
+            });
+        };
+    });
+builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -71,6 +93,12 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 
+var jwtSecret = builder.Configuration["JwtSettings:Secret"] ?? string.Empty;
+if (builder.Environment.IsProduction() && Encoding.UTF8.GetByteCount(jwtSecret) < 32)
+{
+    throw new InvalidOperationException("JwtSettings:Secret must be configured with at least 32 bytes in production.");
+}
+
 // Add JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
@@ -87,7 +115,7 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
         ValidAudience = builder.Configuration["JwtSettings:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Secret"] ?? string.Empty))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
     };
     
     options.Events = new JwtBearerEvents
@@ -97,9 +125,28 @@ builder.Services.AddAuthentication(options =>
             var userIdStr = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (Guid.TryParse(userIdStr, out var userId))
             {
-                var dbContext = context.HttpContext.RequestServices.GetRequiredService<MedicHp.Persistence.ApplicationDbContext>();
-                var user = await dbContext.Users.FindAsync(userId);
-                if (user == null || user.AccountStatus != MedicHp.Domain.Enums.AccountStatus.Active)
+                var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                var cacheKey = $"user_status_{userId}";
+                if (!cache.TryGetValue(cacheKey, out MedicHp.Domain.Enums.AccountStatus status))
+                {
+                    var dbContext = context.HttpContext.RequestServices.GetRequiredService<MedicHp.Persistence.ApplicationDbContext>();
+                    var userStatus = await dbContext.Users
+                        .AsNoTracking()
+                        .Where(u => u.Id == userId)
+                        .Select(u => (MedicHp.Domain.Enums.AccountStatus?)u.AccountStatus)
+                        .FirstOrDefaultAsync();
+
+                    if (!userStatus.HasValue)
+                    {
+                        context.Fail("Your account has been frozen. Please contact MedicHp administration.");
+                        return;
+                    }
+
+                    status = userStatus.Value;
+                    cache.Set(cacheKey, status, TimeSpan.FromSeconds(60));
+                }
+
+                if (status != MedicHp.Domain.Enums.AccountStatus.Active)
                 {
                     context.Fail("Your account has been frozen. Please contact MedicHp administration.");
                 }
@@ -173,6 +220,7 @@ app.Use(async (context, next) =>
 
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();

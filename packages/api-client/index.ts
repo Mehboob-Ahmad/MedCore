@@ -283,8 +283,8 @@ export const DoctorService = {
     return response.data;
   },
   getDashboardStats: async () => {
-    // Placeholder until backend implements /doctors/dashboard-stats
-    return { success: true, data: { totalAppointments: 0, pendingRequests: 0, newMessages: 0 } };
+    const response = await apiClient.get('/doctors/dashboard');
+    return response.data;
   },
   getMessages: async () => {
     // Placeholder until backend implements /chat/threads
@@ -318,11 +318,15 @@ export const AdminService = {
     return response.data;
   },
   getUsers: async () => {
-    const response = await apiClient.get('/admin/users');
+    const response = await apiClient.get('/admin/users?pageSize=200');
     return response.data;
   },
   toggleUserStatus: async (id: string, isActive: boolean, reason?: string | null) => {
-    const response = await apiClient.post(`/admin/users/${id}/toggle-status`, { isActive, reason });
+    const response = await apiClient.post(`/admin/users/${id}/toggle-status`, {
+      isActive,
+      accountStatus: isActive ? 0 : 1,
+      reason
+    });
     return response.data;
   },
   getDemoRequests: async () => {
@@ -330,7 +334,7 @@ export const AdminService = {
     return response.data;
   },
   updateDemoRequestStatus: async (id: string, data: { status: number; notes?: string }) => {
-    const response = await apiClient.put(`/admin/demo-requests/${id}/status`, data);
+    const response = await apiClient.post(`/admin/demo-requests/${id}/status`, data);
     return response.data;
   },
   createDoctorFromDemo: async (id: string) => {

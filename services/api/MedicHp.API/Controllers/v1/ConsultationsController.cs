@@ -113,10 +113,15 @@ public class ConsultationsController : ControllerBase
         var userId = _currentUserService.UserId;
         if (userId == null) return Unauthorized();
 
+        var isDoctor = User.IsInRole("Doctor");
+        var isAdmin = User.IsInRole("SystemAdmin") || User.IsInRole("Admin");
+
         var query = new GetPatientConsultationHistoryQuery
         {
             PatientId = patientId,
-            UserId = userId.Value
+            UserId = userId.Value,
+            IsDoctor = isDoctor,
+            IsAdmin = isAdmin
         };
         
         var result = await _mediator.Send(query);

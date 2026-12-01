@@ -14,7 +14,8 @@ interface UserDto {
   email?: string;
   Email?: string;
   phoneNumber?: string;
-  isActive: boolean;
+  isActive?: boolean;
+  accountStatus?: number; // 0 = Active, 1 = Frozen
   role: string;
   createdAt: string;
   lastLoginAt?: string;
@@ -24,6 +25,12 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState<"ALL" | "Doctor" | "Patient">("ALL");
+
+  const isUserActive = (u: UserDto) => {
+    if (typeof u.accountStatus === "number") return u.accountStatus === 0;
+    return u.isActive !== false;
+  };
 
   const loadUsers = async () => {
     try {
@@ -31,10 +38,7 @@ export default function AdminUsersPage() {
       const res = await AdminService.getUsers();
       if (res?.success) {
         const allUsers = res.data?.items || res.data || [];
-        setUsers(allUsers.filter((u: any) => {
-          const r = u.role?.toLowerCase() || "";
-          return r.includes("admin") || r.includes("doctor");
-        }));
+        setUsers(allUsers);
       }
     } catch (err) {
       console.error(err);
@@ -47,12 +51,16 @@ export default function AdminUsersPage() {
     loadUsers();
   }, []);
 
-  const toggleStatus = async (id: string, isActive: boolean) => {
+  const toggleStatus = async (id: string, targetActive: boolean) => {
     try {
       setActionLoading(id);
-      const res = await AdminService.toggleUserStatus(id, isActive, isActive ? null : "Frozen by admin");
+      const res = await AdminService.toggleUserStatus(id, targetActive, targetActive ? null : "Frozen by admin");
       if (res?.success) {
-        setUsers(users.map((u) => (u.id === id ? { ...u, isActive } : u)));
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === id ? { ...u, isActive: targetActive, accountStatus: targetActive ? 0 : 1 } : u
+          )
+        );
       }
     } catch (err) {
       console.error(err);
@@ -61,12 +69,35 @@ export default function AdminUsersPage() {
     }
   };
 
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter === "ALL") return true;
+    return (u.role || "").toLowerCase() === roleFilter.toLowerCase();
+  });
+
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6 flex items-center gap-2">
-        <User className="w-6 h-6" /> User Management
-      </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold flex items-center gap-2">
+          <User className="w-6 h-6" /> User Management
+        </h1>
+        <div className="flex gap-2">
+          {(["ALL", "Doctor", "Patient"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setRoleFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                roleFilter === tab
+                  ? "bg-[var(--color-primary-600)] text-white"
+                  : "bg-slate-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              {tab === "ALL" ? "All Users" : `${tab}s`}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {loading ? (
         <div>Loading users...</div>
@@ -85,7 +116,10 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y dark:divide-slate-700">
-              {users.map((u) => (
+              {filteredUsers.map((u) => {
+                const active = isUserActive(u);
+                const isAdminRole = u.role === "SystemAdmin" || u.role === "Admin";
+                return (
                 <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                   <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
                     {u.name || `${u.firstName || u.FirstName || ""} ${u.lastName || u.LastName || ""}`.trim() || "N/A"}
@@ -99,9 +133,7 @@ export default function AdminUsersPage() {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    {u.role === "SystemAdmin" || u.role === "Admin" ? (
-                      <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-medium">Active</span>
-                    ) : u.isActive ? (
+                    {isAdminRole || active ? (
                       <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-medium">Active</span>
                     ) : (
                       <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-medium">Frozen</span>
@@ -114,25 +146,26 @@ export default function AdminUsersPage() {
                     {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : "Never"}
                   </td>
                   <td className="px-6 py-4">
-                    {u.role !== "SystemAdmin" && u.role !== "Admin" ? (
+                    {!isAdminRole ? (
                       <button
                         disabled={actionLoading === u.id}
-                        onClick={() => toggleStatus(u.id, !u.isActive)}
+                        onClick={() => toggleStatus(u.id, !active)}
                         className={`px-3 py-1 text-sm font-medium rounded ${
-                          u.isActive
-                            ? "bg-red-50 text-red-600 hover:bg-red-100"
-                            : "bg-green-50 text-green-600 hover:bg-green-100"
+                          active
+                            ? "bg-red-600 text-white hover:bg-red-700"
+                            : "bg-green-600 text-white hover:bg-green-700"
                         } ${actionLoading === u.id ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
-                        {actionLoading === u.id ? "Saving..." : u.isActive ? "Freeze" : "Unfreeze"}
+                        {actionLoading === u.id ? "Saving..." : active ? "Freeze" : "Unfreeze"}
                       </button>
                     ) : (
                       <span className="text-xs text-gray-400 italic">Protected</span>
                     )}
                   </td>
                 </tr>
-              ))}
-              {users.length === 0 && (
+                );
+              })}
+              {filteredUsers.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-6 py-4 text-center text-slate-500">
                     No users found.

@@ -46,10 +46,13 @@ public class AuthController : ControllerBase
 
     [HttpPost("register/doctor")]
     [AllowAnonymous]
-    public async Task<IActionResult> RegisterDoctor([FromBody] RegisterDoctorDto request)
+    public IActionResult RegisterDoctor([FromBody] RegisterDoctorDto request)
     {
-        var result = await _authService.RegisterDoctorAsync(request);
-        return Created("", new { success = true, message = "Registration successful. Please verify your email.", data = result });
+        return StatusCode(StatusCodes.Status410Gone, new
+        {
+            success = false,
+            message = "Direct doctor registration is disabled. Please submit a Demo Request for credential verification."
+        });
     }
 
     [HttpPost("invite-admin")]
@@ -128,37 +131,44 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("test-email")]
-    [AllowAnonymous]
+    [Authorize(Roles = "SystemAdmin,Admin")]
     public async Task<IActionResult> TestEmail(
-        [FromQuery] string? to, 
+        [FromQuery] string? to,
         [FromQuery] string? type,
-        [FromServices] Microsoft.Extensions.Configuration.IConfiguration configuration)
+        [FromServices] Microsoft.Extensions.Configuration.IConfiguration configuration,
+        [FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env)
     {
+        if (env.IsProduction())
+        {
+            return NotFound();
+        }
+
         try
         {
-            var recipient = string.IsNullOrWhiteSpace(to) ? "medcore.pk.official@gmail.com" : to.Trim();
+            var recipient = string.IsNullOrWhiteSpace(to) ? "medichp.official@gmail.com" : to.Trim();
             var pwd = configuration["SMTP_PASSWORD"];
             if (string.IsNullOrEmpty(pwd))
             {
-                return BadRequest(new { 
-                    success = false, 
-                    error = "SMTP_PASSWORD is NULL or EMPTY in environment variables (.env). Please provide a 16-character Google App Password for medcore.pk.official@gmail.com." 
+                return BadRequest(new
+                {
+                    success = false,
+                    error = "SMTP_PASSWORD is not configured in environment variables (.env)."
                 });
             }
 
             if (type?.ToLowerInvariant() == "otp")
             {
-                var randomOtp = new Random().Next(100000, 999999).ToString();
+                var randomOtp = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1000, 10000).ToString();
                 await _emailService.SendVerificationEmailAsync(recipient, randomOtp);
-                return Ok(new { success = true, message = $"OTP verification test email dispatched to {recipient}", otp = randomOtp });
+                return Ok(new { success = true, message = $"OTP verification test email dispatched to {recipient}" });
             }
 
             await _emailService.SendWelcomeEmailAsync(recipient, "Test Practitioner", "MediCoreTemp123!");
-            return Ok(new { success = true, message = $"Diagnostic test email dispatched to {recipient} from medcore.pk.official@gmail.com." });
+            return Ok(new { success = true, message = $"Diagnostic test email dispatched to {recipient}." });
         }
-        catch (System.Exception ex)
+        catch (System.Exception)
         {
-            return BadRequest(new { success = false, error = ex.Message, stackTrace = ex.StackTrace, inner = ex.InnerException?.Message });
+            return BadRequest(new { success = false, error = "Failed to send diagnostic email. Check server logs." });
         }
     }
 

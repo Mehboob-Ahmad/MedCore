@@ -29,6 +29,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpGet("profile")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> GetProfile()
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
@@ -39,6 +40,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpPatch("profile")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateDoctorProfileCommand command)
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
@@ -49,6 +51,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpPut("profile/complete")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> CompleteProfile([FromBody] CompleteDoctorProfileCommand command)
     {
         var result = await _mediator.Send(command);
@@ -56,6 +59,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpPost("availability")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> ConfigureAvailability([FromBody] ConfigureAvailabilityCommand command)
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
@@ -66,6 +70,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpGet("payment-methods")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> GetPaymentMethods()
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
@@ -76,6 +81,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpPut("payment-methods")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> ConfigurePaymentMethods([FromBody] MedicHp.Application.Features.Doctors.Commands.ConfigurePaymentMethods.ConfigurePaymentMethodsCommand command)
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
@@ -86,6 +92,7 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpGet("dashboard")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
     public async Task<IActionResult> GetDashboard()
     {
         var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());

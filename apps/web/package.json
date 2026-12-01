@@ -14,7 +14,7 @@
     "clsx": "latest",
     "framer-motion": "latest",
     "lucide-react": "latest",
-    "next": "latest",
+    "next": "^16.4.6",
     "react": "latest",
     "react-dom": "latest",
     "tailwind-merge": "latest"
@@ -22,10 +22,10 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
     "eslint": "^9",
-    "eslint-config-next": "latest",
+    "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5.7.0"
   },

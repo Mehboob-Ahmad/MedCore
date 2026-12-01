@@ -27,10 +27,11 @@ public static class DatabaseSeeder
         {
             var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<User>();
 
-            // Admin 1: Tuseef
-            if (!await context.Users.AnyAsync(u => u.NormalizedEmail == "TUSEEFAHMAD1995@GMAIL.COM"))
+            // Skip expensive re-hashing on every startup when seeded users already exist
+            var admin1 = await context.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == "TUSEEFAHMAD1995@GMAIL.COM");
+            if (admin1 == null)
             {
-                var admin1 = new User
+                admin1 = new User
                 {
                     FirstName = "Tuseef",
                     LastName = "Ahmad",
@@ -141,11 +142,17 @@ public static class DatabaseSeeder
                 }
                 else
                 {
-                    // Update password and active status
-                    doctorUser.PasswordHash = hasher.HashPassword(doctorUser, "Mehboobdr-12");
-                    doctorUser.EmailConfirmed = true;
-                    doctorUser.AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active;
-
+                    var changed = false;
+                    if (string.IsNullOrEmpty(doctorUser.PasswordHash))
+                    {
+                        doctorUser.PasswordHash = hasher.HashPassword(doctorUser, "Mehboobdr-12");
+                        changed = true;
+                    }
+                    if (!doctorUser.EmailConfirmed)
+                    {
+                        doctorUser.EmailConfirmed = true;
+                        changed = true;
+                    }
                     if (!doctorUser.UserRoles.Any(ur => ur.RoleId == doctorRole.Id))
                     {
                         doctorUser.UserRoles.Add(new UserRole
@@ -154,8 +161,8 @@ public static class DatabaseSeeder
                             RoleId = doctorRole.Id,
                             AssignedAt = DateTime.UtcNow
                         });
+                        changed = true;
                     }
-
                     if (doctorUser.DoctorProfile == null)
                     {
                         await context.DoctorProfiles.AddAsync(new MedicHp.Domain.Entities.Clinical.DoctorProfile
@@ -168,12 +175,109 @@ public static class DatabaseSeeder
                             RegistrationNumber = "PMC-78601-D",
                             VerificationStatus = "Approved"
                         });
+                        changed = true;
                     }
-                    else
+                    if (changed)
                     {
-                        doctorUser.DoctorProfile.VerificationStatus = "Approved";
+                        await context.SaveChangesAsync();
                     }
+                }
+
+                // 2c. Seed Standalone Demo Doctor Portal (test.medichp@gmail.com / demo123)
+                const string demoEmail = "test.medichp@gmail.com";
+                var demoNormalizedEmail = demoEmail.ToUpper();
+                var demoUser = await context.Users
+                    .Include(u => u.UserRoles)
+                    .Include(u => u.DoctorProfile)
+                    .FirstOrDefaultAsync(u => u.NormalizedEmail == demoNormalizedEmail);
+
+                if (demoUser == null)
+                {
+                    demoUser = new User
+                    {
+                        FirstName = "Demo",
+                        LastName = "Practitioner",
+                        Email = demoEmail,
+                        NormalizedEmail = demoNormalizedEmail,
+                        EmailConfirmed = true,
+                        PhoneNumber = "+923000000099",
+                        PhoneNumberConfirmed = true,
+                        AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    demoUser.PasswordHash = hasher.HashPassword(demoUser, "demo123");
+                    await context.Users.AddAsync(demoUser);
                     await context.SaveChangesAsync();
+
+                    await context.UserRoles.AddAsync(new UserRole
+                    {
+                        UserId = demoUser.Id,
+                        RoleId = doctorRole.Id,
+                        AssignedAt = DateTime.UtcNow
+                    });
+
+                    await context.DoctorProfiles.AddAsync(new MedicHp.Domain.Entities.Clinical.DoctorProfile
+                    {
+                        UserId = demoUser.Id,
+                        Specialization = "General Medicine (Demo Sandbox)",
+                        ProfessionalType = "Medical Doctor",
+                        YearsOfExperience = 8,
+                        ConsultationFee = 1500,
+                        ClinicName = "MedicHp Demo Clinical Sandbox",
+                        RegistrationNumber = "DEMO-SANDBOX-01",
+                        VerificationStatus = "Approved",
+                        IsDemoAccount = true
+                    });
+                    await context.SaveChangesAsync();
+                }
+                else
+                {
+                    var demoChanged = false;
+                    if (string.IsNullOrEmpty(demoUser.PasswordHash))
+                    {
+                        demoUser.PasswordHash = hasher.HashPassword(demoUser, "demo123");
+                        demoChanged = true;
+                    }
+                    if (!demoUser.EmailConfirmed)
+                    {
+                        demoUser.EmailConfirmed = true;
+                        demoChanged = true;
+                    }
+                    if (!demoUser.UserRoles.Any(ur => ur.RoleId == doctorRole.Id))
+                    {
+                        demoUser.UserRoles.Add(new UserRole
+                        {
+                            UserId = demoUser.Id,
+                            RoleId = doctorRole.Id,
+                            AssignedAt = DateTime.UtcNow
+                        });
+                        demoChanged = true;
+                    }
+                    if (demoUser.DoctorProfile == null)
+                    {
+                        await context.DoctorProfiles.AddAsync(new MedicHp.Domain.Entities.Clinical.DoctorProfile
+                        {
+                            UserId = demoUser.Id,
+                            Specialization = "General Medicine (Demo Sandbox)",
+                            ProfessionalType = "Medical Doctor",
+                            YearsOfExperience = 8,
+                            ConsultationFee = 1500,
+                            ClinicName = "MedicHp Demo Clinical Sandbox",
+                            RegistrationNumber = "DEMO-SANDBOX-01",
+                            VerificationStatus = "Approved",
+                            IsDemoAccount = true
+                        });
+                        demoChanged = true;
+                    }
+                    else if (!demoUser.DoctorProfile.IsDemoAccount)
+                    {
+                        demoUser.DoctorProfile.IsDemoAccount = true;
+                        demoChanged = true;
+                    }
+                    if (demoChanged)
+                    {
+                        await context.SaveChangesAsync();
+                    }
                 }
             }
         }

@@ -71,7 +71,10 @@ public class AuthService : IAuthService
         if (!string.IsNullOrEmpty(adminEmail) && 
             !string.IsNullOrEmpty(adminPassword) && 
             request.Email?.Trim().Equals(adminEmail, StringComparison.OrdinalIgnoreCase) == true && 
-            request.Password == adminPassword)
+            !string.IsNullOrEmpty(request.Password) &&
+            CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(request.Password),
+                Encoding.UTF8.GetBytes(adminPassword)))
         {
             var adminUser = new User 
             { 

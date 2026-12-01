@@ -9,6 +9,8 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { DoctorService } from "@medichp/api-client";
 
+import { INITIAL_MOCK_PATIENTS, INITIAL_MOCK_APPOINTMENTS, INITIAL_MOCK_CHATS } from "@/lib/demoMockData";
+
 export default function DoctorDashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState<any>(null);
@@ -16,6 +18,23 @@ export default function DoctorDashboard() {
 
   useEffect(() => {
     const fetchDashboard = async () => {
+      if (user?.isDemoAccount) {
+        setStats({
+          totalAppointments: INITIAL_MOCK_APPOINTMENTS.length,
+          pendingRequests: INITIAL_MOCK_APPOINTMENTS.filter((a) => a.status === "Pending").length,
+          newMessages: INITIAL_MOCK_CHATS.length,
+          totalPatients: INITIAL_MOCK_PATIENTS.length,
+          nextAppointment: {
+            patientName: INITIAL_MOCK_APPOINTMENTS[0].patientName,
+            dateTime: INITIAL_MOCK_APPOINTMENTS[0].dateTime,
+            status: INITIAL_MOCK_APPOINTMENTS[0].status,
+            notes: INITIAL_MOCK_APPOINTMENTS[0].notes,
+          },
+        });
+        setLoading(false);
+        return;
+      }
+
       try {
         const res = await DoctorService.getDashboardStats();
         if (res.success) {
@@ -28,7 +47,7 @@ export default function DoctorDashboard() {
       }
     };
     fetchDashboard();
-  }, []);
+  }, [user]);
 
   if (loading) {
     return (
@@ -109,8 +128,12 @@ export default function DoctorDashboard() {
             </div>
             
             <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
-              <Button variant="outline" className="flex-1 md:flex-none">View Records</Button>
-              <Button className="flex-1 md:flex-none bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)]">Start Visit</Button>
+              <Link href={user?.isDemoAccount ? "/doctor/demo" : "/doctor/patients"}>
+                <Button variant="outline" className="flex-1 md:flex-none">View Records</Button>
+              </Link>
+              <Link href={user?.isDemoAccount ? "/doctor/demo" : "/doctor/schedule"}>
+                <Button className="flex-1 md:flex-none bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)]">Start Visit</Button>
+              </Link>
             </div>
           </CardContent>
         </Card>

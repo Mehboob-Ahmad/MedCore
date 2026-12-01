@@ -14,17 +14,30 @@ public class GetPatientSummaryQueryHandler : IRequestHandler<GetPatientSummaryQu
 {
     private readonly IGenericRepository<PatientProfile> _patientProfileRepository;
     private readonly IGenericRepository<Consultation> _consultationRepository;
+    private readonly IGenericRepository<Appointment> _appointmentRepository;
 
     public GetPatientSummaryQueryHandler(
         IGenericRepository<PatientProfile> patientProfileRepository,
-        IGenericRepository<Consultation> consultationRepository)
+        IGenericRepository<Consultation> consultationRepository,
+        IGenericRepository<Appointment> appointmentRepository)
     {
         _patientProfileRepository = patientProfileRepository;
         _consultationRepository = consultationRepository;
+        _appointmentRepository = appointmentRepository;
     }
 
     public async Task<PatientSummaryDto?> Handle(GetPatientSummaryQuery request, CancellationToken cancellationToken)
     {
+        var hasConsultation = await _consultationRepository.GetQueryable().AsNoTracking()
+            .AnyAsync(c => c.PatientId == request.PatientId && c.DoctorId == request.DoctorId, cancellationToken);
+        var hasAppointment = await _appointmentRepository.GetQueryable().AsNoTracking()
+            .AnyAsync(a => a.PatientId == request.PatientId && a.DoctorId == request.DoctorId, cancellationToken);
+
+        if (!hasConsultation && !hasAppointment)
+        {
+            throw new UnauthorizedAccessException("You are not authorized to view this patient's clinical summary.");
+        }
+
         var profile = await _patientProfileRepository.GetQueryable().AsNoTracking()
             .Include(p => p.User)
                 .ThenInclude(u => u.ProfilePhotoFile)

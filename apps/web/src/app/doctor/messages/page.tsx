@@ -6,8 +6,11 @@ import { Input } from "@medichp/ui";
 import { Button } from "@medichp/ui";
 import { Search, Send, Loader2, MessageSquare, Paperclip, Mic, Image as ImageIcon, Video, StopCircle, ArrowLeft, Phone } from "lucide-react";
 import { ChatService, AuthService } from "@medichp/api-client";
+import { useAuth } from "@/contexts/AuthContext";
+import { INITIAL_MOCK_CHATS } from "@/lib/demoMockData";
 
 export default function DoctorMessages() {
+  const { user } = useAuth();
   const [threads, setThreads] = useState<any[]>([]);
   const [loadingThreads, setLoadingThreads] = useState(true);
   
@@ -37,20 +40,41 @@ export default function DoctorMessages() {
   }, []);
 
   useEffect(() => {
+    if (user?.isDemoAccount) {
+      setThreads(INITIAL_MOCK_CHATS);
+      setActiveConversationId(INITIAL_MOCK_CHATS[0]?.id || null);
+      setLoadingThreads(false);
+      return;
+    }
     fetchThreads();
     const interval = setInterval(fetchThreads, 10000);
     return () => clearInterval(interval);
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (activeConversationId) {
+      if (user?.isDemoAccount) {
+        const t = threads.find((th) => th.id === activeConversationId);
+        if (t) {
+          setMessages(
+            t.messages.map((m: any) => ({
+              id: m.id,
+              senderId: m.sender === "doctor" ? user.id : t.otherParticipantId,
+              content: m.content,
+              messageType: "TEXT",
+              sentAt: m.sentAt,
+            }))
+          );
+        }
+        return;
+      }
       fetchMessages(activeConversationId);
       const interval = setInterval(() => {
         fetchMessages(activeConversationId, true);
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [activeConversationId]);
+  }, [activeConversationId, user]);
 
   useEffect(() => {
     scrollToBottom();
@@ -97,6 +121,26 @@ export default function DoctorMessages() {
   const handleSendMessage = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!messageInput.trim() || !activeConversationId || sending) return;
+
+    if (user?.isDemoAccount) {
+      const newMsg = {
+        id: `demo-msg-${Date.now()}`,
+        senderId: user.id,
+        content: messageInput.trim(),
+        messageType: "TEXT",
+        sentAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, newMsg]);
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === activeConversationId
+            ? { ...t, lastMessage: { content: messageInput.trim(), sentAt: newMsg.sentAt } }
+            : t
+        )
+      );
+      setMessageInput("");
+      return;
+    }
 
     try {
       setSending(true);

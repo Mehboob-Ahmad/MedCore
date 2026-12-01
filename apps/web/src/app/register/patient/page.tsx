@@ -20,13 +20,15 @@ export default function PatientRegisterPage() {
     email: "",
     phoneNumber: "",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
+    acceptTerms: false
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    setFormData({ ...formData, [name]: type === "checkbox" ? checked : value });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,6 +38,12 @@ export default function PatientRegisterPage() {
     
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.acceptTerms) {
+      setError("You must accept the terms and conditions.");
       setLoading(false);
       return;
     }
@@ -171,6 +179,21 @@ export default function PatientRegisterPage() {
                     {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <input
+                  id="accept-terms"
+                  name="acceptTerms"
+                  type="checkbox"
+                  checked={formData.acceptTerms}
+                  onChange={handleChange}
+                  required
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[var(--color-primary-600)] cursor-pointer"
+                />
+                <label htmlFor="accept-terms" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                  I accept the terms and conditions and privacy policy.
+                </label>
               </div>
 
                 <Button type="submit" className="w-full mt-6" size="lg" disabled={loading}>

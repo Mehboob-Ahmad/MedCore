@@ -10,7 +10,7 @@ namespace MedicHp.Infrastructure.Services.Auth;
 
 public class EmailService : IEmailService
 {
-    private const string DefaultSenderEmail = "medcore.pk.official@gmail.com";
+    private const string DefaultSenderEmail = "medichp.official@gmail.com";
     private const string DefaultSenderDisplayName = "MediCore Official";
     private const string DefaultSmtpHost = "smtp.gmail.com";
     private const int DefaultSmtpPort = 587;
@@ -212,6 +212,9 @@ public class EmailService : IEmailService
     {
         _logger.LogInformation("[EmailService] Sending Welcome Email to {To} for {Name}", to, name);
         var loginUrl = _configuration["FRONTEND_URL"] ?? "https://www.medichp.com/login";
+        var safeName = WebUtility.HtmlEncode(name);
+        var safeTo = WebUtility.HtmlEncode(to);
+        var safePassword = WebUtility.HtmlEncode(tempPassword);
 
         var body = $@"
 <!DOCTYPE html>
@@ -234,12 +237,12 @@ public class EmailService : IEmailService
             <td style=""padding: 36px 32px;"">
               <h2 style=""margin: 0 0 12px; font-size: 20px; font-weight: 700; color: #0f172a;"">Welcome to MediCore!</h2>
               <p style=""font-size: 15px; line-height: 1.6; color: #475569;"">
-                Hello {name},<br>
+                Hello {safeName},<br>
                 Your practitioner account on MediCore has been created. Here are your temporary login credentials:
               </p>
               <div style=""background-color: #f1f5f9; border-radius: 8px; padding: 18px; margin: 20px 0;"">
-                <p style=""margin: 0 0 8px; font-size: 14px;""><strong>Email:</strong> {to}</p>
-                <p style=""margin: 0; font-size: 14px;""><strong>Temporary Password:</strong> <code style=""background: #ffffff; padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e1;"">{tempPassword}</code></p>
+                <p style=""margin: 0 0 8px; font-size: 14px;""><strong>Email:</strong> {safeTo}</p>
+                <p style=""margin: 0; font-size: 14px;""><strong>Temporary Password:</strong> <code style=""background: #ffffff; padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e1;"">{safePassword}</code></p>
               </div>
               <p style=""font-size: 14px; color: #e11d48; font-weight: 500;"">Please log in and update your password immediately for security.</p>
               <div style=""text-align: center; margin: 26px 0;"">
@@ -293,6 +296,11 @@ public class EmailService : IEmailService
     public async Task SendDemoRequestAdminNotificationAsync(string adminEmail, string applicantName, string specialization, string email, string phone, string clinic)
     {
         _logger.LogInformation("[EmailService] Sending Demo Request Admin Notification to {To}", adminEmail);
+        var safeApplicantName = WebUtility.HtmlEncode(applicantName);
+        var safeSpecialization = WebUtility.HtmlEncode(specialization);
+        var safeEmail = WebUtility.HtmlEncode(email);
+        var safePhone = WebUtility.HtmlEncode(phone);
+        var safeClinic = WebUtility.HtmlEncode(clinic);
         var body = $@"
 <!DOCTYPE html>
 <html lang=""en"">
@@ -305,11 +313,11 @@ public class EmailService : IEmailService
           <h2 style=""color: #0284c7; margin-top: 0;"">New Doctor Demo Request</h2>
           <p style=""font-size: 14px; color: #475569;"">A new medical professional has requested a demo of MediCore:</p>
           <table style=""width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0;"">
-            <tr><td style=""padding: 8px 0; font-weight: bold; width: 140px;"">Name:</td><td>{applicantName}</td></tr>
-            <tr><td style=""padding: 8px 0; font-weight: bold;"">Specialization:</td><td>{specialization}</td></tr>
-            <tr><td style=""padding: 8px 0; font-weight: bold;"">Email:</td><td><a href=""mailto:{email}"">{email}</a></td></tr>
-            <tr><td style=""padding: 8px 0; font-weight: bold;"">Phone:</td><td>{phone}</td></tr>
-            <tr><td style=""padding: 8px 0; font-weight: bold;"">Clinic/Hospital:</td><td>{clinic}</td></tr>
+            <tr><td style=""padding: 8px 0; font-weight: bold; width: 140px;"">Name:</td><td>{safeApplicantName}</td></tr>
+            <tr><td style=""padding: 8px 0; font-weight: bold;"">Specialization:</td><td>{safeSpecialization}</td></tr>
+            <tr><td style=""padding: 8px 0; font-weight: bold;"">Email:</td><td><a href=""mailto:{safeEmail}"">{safeEmail}</a></td></tr>
+            <tr><td style=""padding: 8px 0; font-weight: bold;"">Phone:</td><td>{safePhone}</td></tr>
+            <tr><td style=""padding: 8px 0; font-weight: bold;"">Clinic/Hospital:</td><td>{safeClinic}</td></tr>
           </table>
           <p style=""font-size: 13px; color: #64748b;"">Log into the MediCore Admin Portal to review and approve this practitioner.</p>
         </table>
@@ -325,6 +333,7 @@ public class EmailService : IEmailService
     public async Task SendDemoRequestApplicantConfirmationAsync(string to, string applicantName)
     {
         _logger.LogInformation("[EmailService] Sending Demo Request Confirmation to request generator {To}", to);
+        var safeApplicantName = WebUtility.HtmlEncode(applicantName);
         var body = $@"
 <!DOCTYPE html>
 <html lang=""en"">
@@ -336,15 +345,15 @@ public class EmailService : IEmailService
         <table role=""presentation"" width=""100%"" style=""max-width: 560px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 28px;"">
           <h2 style=""color: #0284c7; margin-top: 0;"">Demo Request Received</h2>
           <p style=""font-size: 15px; line-height: 1.6; color: #334155;"">
-            Dear Dr. {applicantName},<br><br>
+            Dear Dr. {safeApplicantName},<br><br>
             Thank you for your interest in <strong>MediCore</strong>. We have received your demo request and credentials.
           </p>
           <p style=""font-size: 14px; line-height: 1.6; color: #475569;"">
-            Our onboarding team is reviewing your details and will activate your trial portal shortly. If you have any questions, reach us directly at <a href=""mailto:medcore.pk.official@gmail.com"" style=""color: #0284c7;"">medcore.pk.official@gmail.com</a>.
+            Our onboarding team is reviewing your details and will activate your trial portal shortly. If you have any questions, reach us directly at <a href=""mailto:medichp.official@gmail.com"" style=""color: #0284c7;"">medichp.official@gmail.com</a>.
           </p>
           <hr style=""border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;"" />
           <p style=""font-size: 12px; color: #94a3b8; text-align: center; margin: 0;"">
-            &copy; {DateTime.UtcNow.Year} MediCore Official &bull; medcore.pk.official@gmail.com
+            &copy; {DateTime.UtcNow.Year} MediCore Official &bull; medichp.official@gmail.com
           </p>
         </table>
       </td>
@@ -354,5 +363,88 @@ public class EmailService : IEmailService
 </html>
 ";
         await SendEmailAsync(to, "MediCore — Demo Request Received", body);
+    }
+
+    public async Task SendDemoRequestApprovedEmailAsync(string to, string applicantName, string demoEmail, string demoPassword)
+    {
+        _logger.LogInformation("[EmailService] Sending Demo Request Approved Email to {To}", to);
+        var baseUrl = _configuration["FRONTEND_URL"] ?? "https://www.medichp.com";
+        var loginUrl = $"{baseUrl.TrimEnd('/')}/login";
+        var safeApplicantName = WebUtility.HtmlEncode(applicantName);
+        var safeDemoEmail = WebUtility.HtmlEncode(demoEmail);
+        var safeDemoPassword = WebUtility.HtmlEncode(demoPassword);
+
+        var body = $@"
+<!DOCTYPE html>
+<html lang=""en"">
+<head><meta charset=""utf-8""><title>Demo Request Approved - MedicHp</title></head>
+<body style=""margin: 0; padding: 0; background-color: #f8fafc; font-family: sans-serif; color: #1e293b;"">
+  <table role=""presentation"" width=""100%"" style=""padding: 30px 16px;"">
+    <tr>
+      <td align=""center"">
+        <table role=""presentation"" width=""100%"" style=""max-width: 560px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 28px;"">
+          <h2 style=""color: #16a34a; margin-top: 0;"">Demo Request Accepted!</h2>
+          <p style=""font-size: 15px; line-height: 1.6; color: #334155;"">
+            Dear Dr. {safeApplicantName},<br><br>
+            Congratulations! Your practitioner verification and demo request on <strong>MedicHp</strong> have been approved. You can now access the Doctor Demo Portal with mock patient workflows using the credentials below:
+          </p>
+          <div style=""background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 18px; margin: 20px 0;"">
+            <p style=""margin: 0 0 8px; font-size: 14px;""><strong>Demo Portal Email:</strong> {safeDemoEmail}</p>
+            <p style=""margin: 0; font-size: 14px;""><strong>Demo Portal Password:</strong> <code style=""background: #ffffff; padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e1;"">{safeDemoPassword}</code></p>
+          </div>
+          <div style=""text-align: center; margin: 24px 0;"">
+            <a href=""{loginUrl}"" style=""background-color: #0284c7; color: #ffffff; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; display: inline-block;"">Sign In to Demo Portal</a>
+          </div>
+          <p style=""font-size: 13px; color: #64748b;"">If you need help or are ready to move to a production clinic account, reply to <a href=""mailto:medichp.official@gmail.com"" style=""color: #0284c7;"">medichp.official@gmail.com</a>.</p>
+          <hr style=""border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;"" />
+          <p style=""font-size: 12px; color: #94a3b8; text-align: center; margin: 0;"">
+            &copy; {DateTime.UtcNow.Year} Codbiz &bull; medichp.official@gmail.com
+          </p>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+";
+        await SendEmailAsync(to, "MedicHp — Your Demo Request Has Been Accepted", body);
+    }
+
+    public async Task SendDemoRequestRejectedEmailAsync(string to, string applicantName, string? reason = null)
+    {
+        _logger.LogInformation("[EmailService] Sending Demo Request Rejected Email to {To}", to);
+        var safeApplicantName = WebUtility.HtmlEncode(applicantName);
+        var safeReason = string.IsNullOrWhiteSpace(reason) ? "" : $@"<p style=""font-size: 14px; color: #475569; background: #fef2f2; border-left: 3px solid #dc2626; padding: 10px 14px; border-radius: 4px;""><strong>Note:</strong> {WebUtility.HtmlEncode(reason)}</p>";
+
+        var body = $@"
+<!DOCTYPE html>
+<html lang=""en"">
+<head><meta charset=""utf-8""><title>Demo Request Update - MedicHp</title></head>
+<body style=""margin: 0; padding: 0; background-color: #f8fafc; font-family: sans-serif; color: #1e293b;"">
+  <table role=""presentation"" width=""100%"" style=""padding: 30px 16px;"">
+    <tr>
+      <td align=""center"">
+        <table role=""presentation"" width=""100%"" style=""max-width: 560px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 28px;"">
+          <h2 style=""color: #dc2626; margin-top: 0;"">Demo Request Update</h2>
+          <p style=""font-size: 15px; line-height: 1.6; color: #334155;"">
+            Dear Dr. {safeApplicantName},<br><br>
+            Thank you for applying for access to the <strong>MedicHp</strong> clinical platform. After reviewing your submitted details, we are unable to approve your demo request at this time.
+          </p>
+          {safeReason}
+          <p style=""font-size: 14px; line-height: 1.6; color: #475569;"">
+            If you believe this was in error or would like to submit updated verification documents, please contact our team at <a href=""mailto:medichp.official@gmail.com"" style=""color: #0284c7;"">medichp.official@gmail.com</a>.
+          </p>
+          <hr style=""border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;"" />
+          <p style=""font-size: 12px; color: #94a3b8; text-align: center; margin: 0;"">
+            &copy; {DateTime.UtcNow.Year} Codbiz &bull; medichp.official@gmail.com
+          </p>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+";
+        await SendEmailAsync(to, "MedicHp — Update Regarding Your Demo Request", body);
     }
 }

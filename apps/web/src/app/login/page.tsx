@@ -111,8 +111,9 @@ export default function LoginPage() {
                     name="password" 
                     value={formData.password} 
                     onChange={handleChange} 
-                    placeholder="••••••••" 
-                    className="pl-10 pr-10 text-base sm:text-sm" 
+                    placeholder="Add password" 
+                    autoComplete="current-password"
+                    className="pl-10 pr-10 text-base sm:text-sm focus:placeholder-transparent" 
                     required 
                   />
                   <button 

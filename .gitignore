@@ -153,6 +153,12 @@ logs/
 *.log
 
 # ─────────────────────────────────────────────
+# Uploaded User Content / Runtime Storage
+# ─────────────────────────────────────────────
+services/api/MedicHp.API/wwwroot/uploads/
+services/api/MedicHp.API/storage/
+
+# ─────────────────────────────────────────────
 # Misc
 # ─────────────────────────────────────────────
 *.swp

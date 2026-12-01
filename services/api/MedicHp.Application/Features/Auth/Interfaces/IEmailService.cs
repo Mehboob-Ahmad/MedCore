@@ -10,4 +10,6 @@ public interface IEmailService
     Task SendAppointmentRescheduledEmailAsync(string to, string dateStr);
     Task SendDemoRequestAdminNotificationAsync(string adminEmail, string applicantName, string specialization, string email, string phone, string clinic);
     Task SendDemoRequestApplicantConfirmationAsync(string to, string applicantName);
+    Task SendDemoRequestApprovedEmailAsync(string to, string applicantName, string demoEmail, string demoPassword);
+    Task SendDemoRequestRejectedEmailAsync(string to, string applicantName, string? reason = null);
 }

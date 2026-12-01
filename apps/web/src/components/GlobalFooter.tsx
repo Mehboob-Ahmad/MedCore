@@ -71,14 +71,9 @@ export function GlobalFooter() {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
+        <div className="pt-6 flex items-center justify-center text-center text-xs text-gray-500 dark:text-gray-400">
           <div>
-            &copy; {new Date().getFullYear()} MedicHp Systems. All rights reserved.
-          </div>
-          <div className="flex items-center gap-4">
-            <span>HIPAA-Aligned Architecture</span>
-            <span>&bull;</span>
-            <span>Enterprise Security</span>
+            &copy; Copyrights Codbiz 2026. All rights reserved.
           </div>
         </div>
       </div>

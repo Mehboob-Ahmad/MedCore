@@ -1,17 +1,19 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === 'development';
+
 const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline';
+    script-src 'self' ${isDev ? "'unsafe-eval' " : ''}'unsafe-inline';
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data:;
     font-src 'self';
-    connect-src 'self' ws://localhost:3000 wss://localhost:3000 http://localhost:5000 http://localhost:5188 ws://localhost:5188 https://api.medichp.com https://medichp.onrender.com;
+    connect-src 'self' ${isDev ? 'ws://localhost:3000 wss://localhost:3000 http://localhost:5000 http://localhost:5188 ws://localhost:5188 ' : ''}https://api.medichp.com https://medichp.onrender.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';
     frame-ancestors 'none';
-    upgrade-insecure-requests;
+    ${isDev ? '' : 'upgrade-insecure-requests;'}
 `;
 
 const nextConfig: NextConfig = {
@@ -35,6 +37,10 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         destination: `${backendTarget}/api/:path*`,
+      },
+      {
+        source: '/uploads/:path*',
+        destination: `${backendTarget}/uploads/:path*`,
       },
     ];
   },

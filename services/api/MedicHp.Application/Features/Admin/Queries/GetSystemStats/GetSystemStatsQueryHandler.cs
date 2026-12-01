@@ -3,6 +3,7 @@ using MedicHp.Application.Common;
 using MedicHp.Application.Features.Admin.DTOs;
 using MedicHp.Domain.Entities.Core;
 using MedicHp.Domain.Entities.Clinical;
+using Microsoft.EntityFrameworkCore;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
@@ -28,18 +29,16 @@ public class GetSystemStatsQueryHandler : IRequestHandler<GetSystemStatsQuery, S
 
     public async Task<SystemStatsDto> Handle(GetSystemStatsQuery request, CancellationToken cancellationToken)
     {
-        var allUsers = await _userRepository.GetAllAsync(cancellationToken);
-        var totalUsers = allUsers.Count;
-        
-        // Approximate Monthly Active Users as users created in the last 30 days
+        var usersQuery = _userRepository.GetQueryable().AsNoTracking();
+        var totalUsers = await usersQuery.CountAsync(cancellationToken);
+
         var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
-        var monthlyActive = allUsers.Count(u => u.CreatedAt >= thirtyDaysAgo);
+        var monthlyActive = await usersQuery.CountAsync(
+            u => (u.LastLoginAt.HasValue && u.LastLoginAt.Value >= thirtyDaysAgo) || u.CreatedAt >= thirtyDaysAgo,
+            cancellationToken);
 
-        var allDoctors = await _doctorProfileRepository.GetAllAsync(cancellationToken);
-        var totalDoctors = allDoctors.Count;
-
-        var allPatients = await _patientProfileRepository.GetAllAsync(cancellationToken);
-        var totalPatients = allPatients.Count;
+        var totalDoctors = await _doctorProfileRepository.GetQueryable().AsNoTracking().CountAsync(cancellationToken);
+        var totalPatients = await _patientProfileRepository.GetQueryable().AsNoTracking().CountAsync(cancellationToken);
 
         return new SystemStatsDto
         {

@@ -101,6 +101,10 @@ public class ChatController : ControllerBase
         return Ok(new { success = true });
     }
 
+    private const long MaxAttachmentSizeBytes = 25 * 1024 * 1024; // 25MB max limit
+    private static readonly string[] AllowedAttachmentExtensions = { ".jpg", ".jpeg", ".png", ".gif", ".mp4", ".mp3", ".ogg", ".webm" };
+    private static readonly string[] AllowedAttachmentContentTypes = { "image/jpeg", "image/png", "image/gif", "video/mp4", "audio/mpeg", "audio/ogg", "audio/webm", "video/webm" };
+
     [HttpPost("attachments")]
     public async Task<IActionResult> UploadAttachment(Microsoft.AspNetCore.Http.IFormFile file)
     {
@@ -110,8 +114,17 @@ public class ChatController : ControllerBase
         if (file == null || file.Length == 0)
             return BadRequest(new { success = false, message = "No file uploaded." });
 
-        var allowedContentTypes = new[] { "image/jpeg", "image/png", "image/gif", "video/mp4", "audio/mpeg", "audio/ogg", "audio/webm" };
-        if (!System.Linq.Enumerable.Contains(allowedContentTypes, file.ContentType.ToLower()))
+        if (file.Length > MaxAttachmentSizeBytes)
+            return BadRequest(new { success = false, message = "File size exceeds the maximum limit of 25MB." });
+
+        var ext = System.IO.Path.GetExtension(file.FileName)?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(ext) || !System.Linq.Enumerable.Contains(AllowedAttachmentExtensions, ext))
+        {
+            return BadRequest(new { success = false, message = "Invalid file extension." });
+        }
+
+        var contentType = file.ContentType.ToLowerInvariant();
+        if (!System.Linq.Enumerable.Contains(AllowedAttachmentContentTypes, contentType))
         {
             return BadRequest(new { success = false, message = "Invalid file type." });
         }
@@ -120,19 +133,21 @@ public class ChatController : ControllerBase
         if (!System.IO.Directory.Exists(storageFolder))
             System.IO.Directory.CreateDirectory(storageFolder);
 
-        var uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
-        var filePath = System.IO.Path.Combine(storageFolder, uniqueFileName);
+        // Always use cryptographically random filename on disk to block path traversal
+        var safeDiskFileName = $"{Guid.NewGuid():N}{ext}";
+        var filePath = System.IO.Path.Combine(storageFolder, safeDiskFileName);
 
         using (var stream = new System.IO.FileStream(filePath, System.IO.FileMode.Create))
         {
             await file.CopyToAsync(stream);
         }
 
+        var sanitizedOriginalName = System.IO.Path.GetFileName(file.FileName);
         var command = new MedicHp.Application.Features.Files.Commands.CreateFileMetadata.CreateFileMetadataCommand
         {
-            FileName = file.FileName,
+            FileName = sanitizedOriginalName,
             StoragePath = filePath,
-            ContentType = file.ContentType,
+            ContentType = contentType,
             FileSizeBytes = file.Length,
             Purpose = "Chat"
         };

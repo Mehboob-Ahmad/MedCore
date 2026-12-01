@@ -51,7 +51,7 @@ public class WhatsAppHealthController : ControllerBase
     /// Authenticated test send. Only works in Dev/Staging.
     /// </summary>
     [HttpPost("test-send")]
-    [Authorize]
+    [Authorize(Roles = "SystemAdmin,Admin")]
     public async Task<ActionResult> TestSend(
         [FromQuery] string recipientPhone,
         [FromQuery] string templateType,

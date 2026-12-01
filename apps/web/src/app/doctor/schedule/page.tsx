@@ -6,13 +6,23 @@ import { Card, CardContent } from "@medichp/ui";
 import { Button } from "@medichp/ui";
 import { Calendar as CalendarIcon, Clock, Video, User, Loader2 } from "lucide-react";
 import { DoctorService } from "@medichp/api-client";
+import { useAuth } from "@/contexts/AuthContext";
+import { INITIAL_MOCK_APPOINTMENTS } from "@/lib/demoMockData";
+import Link from "next/link";
 
 export default function DoctorSchedule() {
+  const { user } = useAuth();
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchSchedule = async () => {
+      if (user?.isDemoAccount) {
+        setAppointments(INITIAL_MOCK_APPOINTMENTS);
+        setLoading(false);
+        return;
+      }
+
       try {
         const res = await DoctorService.getAppointments();
         if (res.success) {
@@ -25,7 +35,7 @@ export default function DoctorSchedule() {
       }
     };
     fetchSchedule();
-  }, []);
+  }, [user]);
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -84,13 +94,35 @@ export default function DoctorSchedule() {
                   <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
                     {apt.status === "Pending" ? (
                       <>
-                        <Button variant="outline" className="flex-1 md:flex-none">Decline</Button>
-                        <Button className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700">Approve</Button>
+                        <Button
+                          variant="outline"
+                          className="flex-1 md:flex-none"
+                          onClick={() =>
+                            setAppointments((prev) =>
+                              prev.map((a) => (a.id === apt.id ? { ...a, status: "Cancelled" } : a))
+                            )
+                          }
+                        >
+                          Decline
+                        </Button>
+                        <Button
+                          className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700"
+                          onClick={() =>
+                            setAppointments((prev) =>
+                              prev.map((a) => (a.id === apt.id ? { ...a, status: "Confirmed" } : a))
+                            )
+                          }
+                        >
+                          Approve
+                        </Button>
                       </>
                     ) : (
                       <>
-                        <Button variant="outline" className="flex-1 md:flex-none">Reschedule</Button>
-                        <Button className="flex-1 md:flex-none bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)]">Start Visit</Button>
+                        <Link href={user?.isDemoAccount ? "/doctor/demo" : `/doctor/patients/${apt.patientId || ""}`}>
+                          <Button className="flex-1 md:flex-none bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)]">
+                            Start Visit
+                          </Button>
+                        </Link>
                       </>
                     )}
                   </div>
