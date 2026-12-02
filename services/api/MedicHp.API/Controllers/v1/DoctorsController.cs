@@ -148,6 +148,16 @@ public class DoctorsController : ControllerBase
         return Ok(new { success = true, data = result });
     }
 
+    [HttpGet("patients")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
+    public async Task<IActionResult> GetPatients()
+    {
+        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? Guid.Empty.ToString());
+        var query = new MedicHp.Application.Features.Doctors.Queries.GetDoctorPatients.GetDoctorPatientsQuery(userId);
+        var result = await _mediator.Send(query);
+        return Ok(new { success = true, data = result });
+    }
+
     [HttpPost("patients")]
     [Authorize(Roles = "Doctor")]
     public async Task<IActionResult> AddPatient([FromBody] AddPatientCommand command)
@@ -156,6 +166,9 @@ public class DoctorsController : ControllerBase
         command.DoctorId = userId;
         
         var result = await _mediator.Send(command);
-        return Created("", new { success = true, message = "Patient added successfully. An email has been sent to them.", data = result });
+        var msg = command.CreateLoginAccount
+            ? "Patient added and portal verification email sent."
+            : "Clinical patient record added and linked to your directory.";
+        return Created("", new { success = true, message = msg, data = result });
     }
 }

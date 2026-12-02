@@ -1,13 +1,18 @@
 using System;
+using System.Text.Json.Serialization;
 using MediatR;
 
 namespace MedicHp.Application.Features.Consultations.Commands.SaveConsultationDraft;
 
 public class SaveConsultationDraftCommand : IRequest<Unit>
 {
+    [JsonIgnore]
     public Guid ConsultationId { get; set; }
+
+    [JsonIgnore]
     public Guid DoctorId { get; set; }
 
+    public DateTime? ConsultationDate { get; set; }
     public string? ChiefComplaint { get; set; }
     public string? Symptoms { get; set; }
     public string? Diagnosis { get; set; }

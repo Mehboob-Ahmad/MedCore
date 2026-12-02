@@ -111,6 +111,9 @@ public class AuthService : IAuthService
         if (user == null)
             throw new UnauthorizedAccessException("Invalid email or password.");
 
+        if (user.AccountType == MedicHp.Domain.Enums.AccountType.ClinicalRecordOnly || string.IsNullOrEmpty(user.PasswordHash))
+            throw new UnauthorizedAccessException("Invalid email or password.");
+
         if (user.AccountStatus != MedicHp.Domain.Enums.AccountStatus.Active)
             throw new UnauthorizedAccessException("Your account has been frozen. Please contact MedicHp administration.");
 
@@ -167,32 +170,98 @@ public class AuthService : IAuthService
 
     public async Task<UserDto> RegisterPatientAsync(RegisterPatientDto request)
     {
-        var normalizedEmail = request.Email?.Trim().ToUpper() ?? string.Empty;
-        var existingUser = await _userRepository.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
-        if (existingUser != null)
+        var trimmedEmail = request.Email?.Trim() ?? string.Empty;
+        var normalizedEmail = trimmedEmail.ToUpperInvariant();
+        var trimmedPhone = request.PhoneNumber?.Trim() ?? string.Empty;
+
+        var existingByEmail = await _userRepository.FirstOrDefaultAsync(
+            u => u.NormalizedEmail == normalizedEmail,
+            include: q => q.Include(u => u.UserRoles).ThenInclude(ur => ur.Role).Include(u => u.PatientProfile));
+
+        if (existingByEmail != null && existingByEmail.AccountType != MedicHp.Domain.Enums.AccountType.ClinicalRecordOnly)
             throw new ValidationException(new[] { new FluentValidation.Results.ValidationFailure("Email", "Email already exists.") });
 
-        if (!string.IsNullOrEmpty(request.PhoneNumber))
+        User? existingByPhone = null;
+        if (!string.IsNullOrEmpty(trimmedPhone))
         {
-            var existingPhone = await _userRepository.FirstOrDefaultAsync(u => u.PhoneNumber == request.PhoneNumber);
-            if (existingPhone != null)
+            existingByPhone = await _userRepository.FirstOrDefaultAsync(
+                u => u.PhoneNumber == trimmedPhone,
+                include: q => q.Include(u => u.UserRoles).ThenInclude(ur => ur.Role).Include(u => u.PatientProfile));
+
+            if (existingByPhone != null && existingByPhone.Id != existingByEmail?.Id && existingByPhone.AccountType != MedicHp.Domain.Enums.AccountType.ClinicalRecordOnly)
                 throw new ValidationException(new[] { new FluentValidation.Results.ValidationFailure("PhoneNumber", "Phone number already exists.") });
         }
 
-        var user = new User
+        var patientRole = await _roleRepository.FirstOrDefaultAsync(r => r.NormalizedName == "PATIENT");
+        var upgradeUser = existingByEmail ?? existingByPhone;
+
+        User user;
+        if (upgradeUser != null)
         {
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            Email = request.Email?.Trim() ?? string.Empty,
-            NormalizedEmail = request.Email?.Trim().ToUpper() ?? string.Empty,
-            PhoneNumber = request.PhoneNumber,
+            if (existingByEmail != null && existingByPhone != null && existingByEmail.Id != existingByPhone.Id)
+                throw new ValidationException(new[] { new FluentValidation.Results.ValidationFailure("PhoneNumber", "Phone number belongs to another record.") });
+
+            upgradeUser.FirstName = request.FirstName.Trim();
+            upgradeUser.LastName = request.LastName.Trim();
+            upgradeUser.Email = trimmedEmail;
+            upgradeUser.NormalizedEmail = normalizedEmail;
+            if (!string.IsNullOrEmpty(trimmedPhone))
+            {
+                upgradeUser.PhoneNumber = trimmedPhone;
+            }
+            upgradeUser.AccountType = MedicHp.Domain.Enums.AccountType.Registered;
+            upgradeUser.AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active;
+            upgradeUser.EmailConfirmed = false;
+            upgradeUser.PasswordHash = _passwordHasher.HashPassword(upgradeUser, request.Password);
+
+            if (patientRole != null && !upgradeUser.UserRoles.Any(ur => ur.RoleId == patientRole.Id))
+            {
+                upgradeUser.UserRoles.Add(new UserRole { UserId = upgradeUser.Id, RoleId = patientRole.Id });
+            }
+
+            if (upgradeUser.PatientProfile == null)
+            {
+                upgradeUser.PatientProfile = new MedicHp.Domain.Entities.Clinical.PatientProfile
+                {
+                    DataSharingConsent = true,
+                    ProfileCompletionPct = 0
+                };
+            }
+
+            var upgradeOtp = GenerateSecureOtp();
+            upgradeUser.VerificationOtp = HashOtp(upgradeOtp);
+            upgradeUser.VerificationOtpExpiry = DateTime.UtcNow.AddMinutes(15);
+            upgradeUser.LastVerificationOtpRequestAt = DateTime.UtcNow;
+            upgradeUser.VerificationOtpAttempts = 0;
+
+            await _userRepository.UpdateAsync(upgradeUser);
+            await _unitOfWork.SaveChangesAsync();
+
+            _systemLogService.Log("AUDIT", "PatientRegister", $"Existing clinical patient activated portal account: {upgradeUser.Id}");
+            var targetEmail = upgradeUser.Email;
+            _ = Task.Run(async () =>
+            {
+                try { await _emailService.SendVerificationEmailAsync(targetEmail, upgradeOtp); }
+                catch (Exception ex) { _systemLogService.Log("WARN", "EmailService", $"Failed to send verification email: {ex.Message}"); }
+            });
+
+            return MapToDto(upgradeUser);
+        }
+
+        user = new User
+        {
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName.Trim(),
+            Email = trimmedEmail,
+            NormalizedEmail = normalizedEmail,
+            PhoneNumber = trimmedPhone,
+            AccountType = MedicHp.Domain.Enums.AccountType.Registered,
             AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active,
             EmailConfirmed = false
         };
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
-        var patientRole = await _roleRepository.FirstOrDefaultAsync(r => r.NormalizedName == "PATIENT");
         if (patientRole != null)
         {
             user.UserRoles.Add(new UserRole { RoleId = patientRole.Id });
@@ -218,7 +287,7 @@ public class AuthService : IAuthService
         await _unitOfWork.SaveChangesAsync();
 
         // Record real-time audit log
-        _systemLogService.Log("AUDIT", "PatientRegister", $"New Patient registered: {user.FirstName} {user.LastName} ({user.Email})", $"Phone: {user.PhoneNumber}");
+        _systemLogService.Log("AUDIT", "PatientRegister", $"New Patient registered: {user.Id}");
 
         // Send OTP verification email in background without blocking response or throwing 500
         var recipientEmail = user.Email;
@@ -230,7 +299,7 @@ public class AuthService : IAuthService
             }
             catch (Exception ex)
             {
-                _systemLogService.Log("WARN", "EmailService", $"Failed to send verification email to {recipientEmail}: {ex.Message}");
+                _systemLogService.Log("WARN", "EmailService", $"Failed to send verification email: {ex.Message}");
             }
         });
 
@@ -611,7 +680,7 @@ public class AuthService : IAuthService
             Email = user.Email,
             EmailConfirmed = user.EmailConfirmed,
             Roles = user.UserRoles.Select(ur => ur.Role.Name).ToList(),
-            IsDemoAccount = user.DoctorProfile?.IsDemoAccount
+            IsDemoAccount = user.AccountType == MedicHp.Domain.Enums.AccountType.Demo ? true : user.DoctorProfile?.IsDemoAccount
         };
     }
 

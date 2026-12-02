@@ -24,6 +24,7 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, PagedResult<U
         var query = _userRepository.GetQueryable()
             .Include(u => u.UserRoles)
             .ThenInclude(ur => ur.Role)
+            .Include(u => u.DoctorProfile)
             .AsNoTracking();
 
         // 1. Search
@@ -84,6 +85,8 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, PagedResult<U
             Email = u.Email,
             PhoneNumber = u.PhoneNumber ?? string.Empty,
             AccountStatus = u.AccountStatus,
+            AccountType = u.AccountType,
+            IsDemoAccount = u.AccountType == MedicHp.Domain.Enums.AccountType.Demo || (u.DoctorProfile != null && u.DoctorProfile.IsDemoAccount),
             CreatedAt = u.CreatedAt,
             LastLoginAt = u.LastLoginAt,
             Role = u.UserRoles.FirstOrDefault()?.Role.Name ?? "Unknown"

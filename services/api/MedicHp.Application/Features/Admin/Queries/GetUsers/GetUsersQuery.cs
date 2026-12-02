@@ -15,6 +15,8 @@ public class UserDto
     public string Email { get; set; } = string.Empty;
     public string PhoneNumber { get; set; } = string.Empty;
     public AccountStatus AccountStatus { get; set; }
+    public AccountType AccountType { get; set; }
+    public bool IsDemoAccount { get; set; }
     public bool IsActive => AccountStatus == AccountStatus.Active;
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }

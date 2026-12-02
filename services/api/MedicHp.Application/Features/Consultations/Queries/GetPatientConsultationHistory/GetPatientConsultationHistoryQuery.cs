@@ -5,7 +5,7 @@ using MediatR;
 
 namespace MedicHp.Application.Features.Consultations.Queries.GetPatientConsultationHistory;
 
-public class GetPatientConsultationHistoryQuery : IRequest<List<ConsultationSummaryDto>>
+public class GetPatientConsultationHistoryQuery : IRequest<List<ConsultationDto>>
 {
     public Guid PatientId { get; set; }
     public Guid UserId { get; set; } // Context user (doctor or patient)

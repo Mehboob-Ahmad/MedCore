@@ -16,6 +16,8 @@ interface UserDto {
   phoneNumber?: string;
   isActive?: boolean;
   accountStatus?: number; // 0 = Active, 1 = Frozen
+  accountType?: number;   // 0 = Registered, 1 = ClinicalRecordOnly, 2 = Demo
+  isDemoAccount?: boolean;
   role: string;
   createdAt: string;
   lastLoginAt?: string;
@@ -122,7 +124,19 @@ export default function AdminUsersPage() {
                 return (
                 <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                   <td className="px-6 py-4 font-medium text-gray-900 dark:text-gray-100">
-                    {u.name || `${u.firstName || u.FirstName || ""} ${u.lastName || u.LastName || ""}`.trim() || "N/A"}
+                    <div className="flex items-center gap-2">
+                      <span>{u.name || `${u.firstName || u.FirstName || ""} ${u.lastName || u.LastName || ""}`.trim() || "N/A"}</span>
+                      {(u.isDemoAccount || u.accountType === 2) && (
+                        <span className="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                          Demo Account
+                        </span>
+                      )}
+                      {u.accountType === 1 && (
+                        <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600">
+                          Clinical Record
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100 font-medium">
                     {u.email || u.Email || "N/A"}

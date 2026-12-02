@@ -48,6 +48,7 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<DoctorAvailability> DoctorAvailabilities => Set<DoctorAvailability>();
     public DbSet<DoctorUnavailability> DoctorUnavailabilities => Set<DoctorUnavailability>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    public DbSet<DoctorPatient> DoctorPatients => Set<DoctorPatient>();
     public DbSet<AppointmentStatusHistory> AppointmentStatusHistories => Set<AppointmentStatusHistory>();
     public DbSet<Consultation> Consultations => Set<Consultation>();
     public DbSet<ConsultationVital> ConsultationVitals => Set<ConsultationVital>();

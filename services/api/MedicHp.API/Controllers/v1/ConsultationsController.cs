@@ -1,10 +1,14 @@
 using System;
 using System.Threading.Tasks;
 using MedicHp.Application.Features.Auth.Interfaces;
+using MedicHp.Application.Features.Consultations.Commands.AddConsultationAddendum;
+using MedicHp.Application.Features.Consultations.Commands.CreateConsultation;
+using MedicHp.Application.Features.Consultations.Commands.DeleteConsultation;
 using MedicHp.Application.Features.Consultations.Commands.FinalizeConsultation;
 using MedicHp.Application.Features.Consultations.Commands.SaveConsultationDraft;
 using MedicHp.Application.Features.Consultations.Commands.SavePrescription;
 using MedicHp.Application.Features.Consultations.Commands.StartConsultation;
+using MedicHp.Application.Features.Consultations.Queries.GetConsultationAudit;
 using MedicHp.Application.Features.Consultations.Queries.GetConsultationDetails;
 using MedicHp.Application.Features.Consultations.Queries.GetPatientConsultationHistory;
 using MedicHp.Application.Features.Consultations.Queries.SearchConsultations;
@@ -26,6 +30,19 @@ public class ConsultationsController : ControllerBase
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
+    public async Task<IActionResult> CreateConsultation([FromBody] CreateConsultationCommand command)
+    {
+        var doctorId = _currentUserService.UserId;
+        if (doctorId == null) return Unauthorized();
+
+        command.DoctorId = doctorId.Value;
+        var consultationId = await _mediator.Send(command);
+
+        return Created("", new { success = true, data = new { consultationId } });
     }
 
     [HttpPost("start")]
@@ -86,19 +103,69 @@ public class ConsultationsController : ControllerBase
         return Ok(new { success = true, message = "Consultation finalized." });
     }
 
+    [HttpPost("{id}/addenda")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
+    public async Task<IActionResult> AddAddendum(Guid id, [FromBody] AddConsultationAddendumCommand command)
+    {
+        var doctorId = _currentUserService.UserId;
+        if (doctorId == null) return Unauthorized();
+
+        command.ConsultationId = id;
+        command.DoctorId = doctorId.Value;
+        var addendumId = await _mediator.Send(command);
+
+        return Created("", new { success = true, data = new { addendumId } });
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
+    public async Task<IActionResult> DeleteConsultationDraft(Guid id)
+    {
+        var doctorId = _currentUserService.UserId;
+        if (doctorId == null) return Unauthorized();
+
+        await _mediator.Send(new DeleteConsultationCommand
+        {
+            ConsultationId = id,
+            DoctorId = doctorId.Value
+        });
+
+        return Ok(new { success = true, message = "Draft consultation deleted." });
+    }
+
+    [HttpGet("{id}/audit")]
+    [Authorize(Roles = "Doctor,SystemAdmin")]
+    public async Task<IActionResult> GetConsultationAudit(Guid id)
+    {
+        var userId = _currentUserService.UserId;
+        if (userId == null) return Unauthorized();
+
+        var isAdmin = User.IsInRole("SystemAdmin") || User.IsInRole("Admin");
+        var result = await _mediator.Send(new GetConsultationAuditQuery
+        {
+            ConsultationId = id,
+            UserId = userId.Value,
+            IsAdmin = isAdmin
+        });
+
+        return Ok(new { success = true, data = result });
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetConsultationDetails(Guid id)
     {
         var userId = _currentUserService.UserId;
         if (userId == null) return Unauthorized();
 
-        var isDoctor = User.IsInRole("Doctor") || User.IsInRole("SystemAdmin");
+        var isDoctor = User.IsInRole("Doctor");
+        var isAdmin = User.IsInRole("SystemAdmin") || User.IsInRole("Admin");
 
         var query = new GetConsultationDetailsQuery
         {
             ConsultationId = id,
             UserId = userId.Value,
-            IsDoctor = isDoctor
+            IsDoctor = isDoctor,
+            IsAdmin = isAdmin
         };
         
         var result = await _mediator.Send(query);

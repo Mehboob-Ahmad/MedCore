@@ -17,6 +17,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("\"IsDeleted\" = false");
         builder.HasIndex(x => x.PhoneNumber).IsUnique().HasFilter("\"IsDeleted\" = false");
         builder.HasIndex(x => x.AccountStatus);
+        builder.HasIndex(x => x.AccountType);
+        builder.HasIndex(x => x.LastLoginAt);
+        builder.Property(x => x.AccountType).HasDefaultValue(MedicHp.Domain.Enums.AccountType.Registered);
         
         builder.HasOne(x => x.PatientProfile)
             .WithOne(p => p.User)

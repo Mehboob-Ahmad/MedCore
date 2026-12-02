@@ -1,3 +1,4 @@
+using MedicHp.Application.Features.Auth.Interfaces;
 using MedicHp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -6,7 +7,13 @@ namespace MedicHp.Persistence.Interceptors;
 
 public class AuditableEntityInterceptor : SaveChangesInterceptor
 {
-    // In a real app, inject ICurrentUserProvider and IDateTimeProvider here
+    private readonly ICurrentUserService? _currentUserService;
+
+    public AuditableEntityInterceptor(ICurrentUserService? currentUserService = null)
+    {
+        _currentUserService = currentUserService;
+    }
+
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         UpdateEntities(eventData.Context);
@@ -23,24 +30,42 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
     {
         if (context == null) return;
 
+        var currentUserId = _currentUserService?.UserId;
+        var now = DateTime.UtcNow;
+
         foreach (var entry in context.ChangeTracker.Entries<AuditableEntity>())
         {
             if (entry.State == EntityState.Added)
             {
-                entry.Entity.CreatedAt = DateTime.UtcNow;
+                if (entry.Entity.CreatedAt == default)
+                {
+                    entry.Entity.CreatedAt = now;
+                }
+                if (!entry.Entity.CreatedBy.HasValue && currentUserId.HasValue)
+                {
+                    entry.Entity.CreatedBy = currentUserId.Value;
+                }
             }
 
             if (entry.State == EntityState.Added || entry.State == EntityState.Modified)
             {
-                entry.Entity.UpdatedAt = DateTime.UtcNow;
+                entry.Entity.UpdatedAt = now;
+                if (currentUserId.HasValue)
+                {
+                    entry.Entity.UpdatedBy = currentUserId.Value;
+                }
             }
             
             if (entry.State == EntityState.Deleted && entry.Entity is SoftDeleteEntity softDeleteEntity)
             {
                 entry.State = EntityState.Modified;
                 softDeleteEntity.IsDeleted = true;
-                softDeleteEntity.DeletedAt = DateTime.UtcNow;
-                softDeleteEntity.UpdatedAt = DateTime.UtcNow;
+                softDeleteEntity.DeletedAt = now;
+                softDeleteEntity.UpdatedAt = now;
+                if (currentUserId.HasValue)
+                {
+                    softDeleteEntity.UpdatedBy = currentUserId.Value;
+                }
             }
         }
     }

@@ -12,7 +12,19 @@ public class ConsultationAddendumConfiguration : IEntityTypeConfiguration<Consul
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasDefaultValueSql("gen_random_uuid()");
         builder.Property(x => x.CreatedAt).HasDefaultValueSql("NOW()");
-        
+
+        builder.HasIndex(x => x.ConsultationId);
+
+        builder.HasOne(x => x.Consultation)
+            .WithMany(c => c.Addenda)
+            .HasForeignKey(x => x.ConsultationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(x => x.AddedByDoctor)
+            .WithMany()
+            .HasForeignKey(x => x.AddedByDoctorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasQueryFilter(x => !x.IsDeleted);
     }
 }

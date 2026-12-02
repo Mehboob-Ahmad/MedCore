@@ -1,13 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mail } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 const InstagramIcon = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -22,59 +24,87 @@ const InstagramIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-import { Logo } from "@/components/Logo";
-
 export function GlobalFooter() {
   const pathname = usePathname();
-  const isDashboard = pathname?.startsWith("/patient") || pathname?.startsWith("/doctor") || pathname?.startsWith("/admin");
+  const isDashboard =
+    pathname?.startsWith("/patient") ||
+    pathname?.startsWith("/doctor") ||
+    pathname?.startsWith("/admin");
 
   if (isDashboard) return null;
 
   return (
-    <footer id="contacts" className="border-t border-gray-200 dark:border-slate-800 py-12 bg-white dark:bg-slate-900 mt-auto">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-gray-100 dark:border-slate-800 text-center md:text-left">
+    <footer
+      id="contacts"
+      className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-auto"
+    >
+      <div className="container mx-auto px-4 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-slate-200 dark:border-slate-800">
+          {/* Brand Summary */}
           <div className="space-y-3">
-            <Logo size={32} />
-            <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-              Empowering healthcare professionals and patients with next-generation digital tools.
+            <Logo size={30} />
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xs leading-relaxed">
+              Structured clinical records, verified practitioner workflows, and secure patient care management.
             </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-6 text-sm font-medium text-gray-600 dark:text-gray-300">
-            <a href="/features" className="hover:text-[var(--color-primary-600)] transition-colors">Features</a>
-            <a href="/request-demo" className="hover:text-[var(--color-primary-600)] transition-colors">Request a Demo</a>
-            <a href="/login" className="hover:text-[var(--color-primary-600)] transition-colors">Sign In</a>
+          {/* Legal & Governance */}
+          <div className="space-y-3 md:mx-auto">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Legal &amp; Governance
+            </h3>
+            <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+              <li>
+                <Link
+                  href="/privacy"
+                  className="hover:text-[var(--color-primary-600)] dark:hover:text-sky-400 transition-colors"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="hover:text-[var(--color-primary-600)] dark:hover:text-sky-400 transition-colors"
+                >
+                  Terms of Service
+                </Link>
+              </li>
+              <li className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs pt-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Role-based clinical access &amp; audit logging</span>
+              </li>
+            </ul>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            {/* Clickable mail with clear label and icon */}
-            <a 
-              href="mailto:medichp.official@gmail.com" 
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-50 dark:bg-slate-800 text-sm font-medium text-[var(--color-primary-600)] dark:text-sky-400 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors"
-              title="Send us an email"
-            >
-              <Mail className="w-4 h-4 shrink-0" />
-              <span>medichp.official@gmail.com</span>
-            </a>
-
-            <a 
-              href="https://www.instagram.com/medichp_com/?hl=en" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-gray-500 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors text-sm font-medium"
-              title="Follow us on Instagram"
-            >
-              <InstagramIcon className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Instagram</span>
-            </a>
+          {/* Support & Contact */}
+          <div className="space-y-3 md:ml-auto">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Support &amp; Contact
+            </h3>
+            <div className="flex flex-col items-start gap-2.5">
+              <a
+                href="mailto:medichp.official@gmail.com"
+                className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-primary-600)] dark:text-sky-400 hover:underline"
+              >
+                <Mail className="w-4 h-4 shrink-0" />
+                <span>medichp.official@gmail.com</span>
+              </a>
+              <a
+                href="https://www.instagram.com/medichp_com/?hl=en"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                <InstagramIcon className="w-4 h-4 shrink-0" />
+                <span>@medichp_com</span>
+              </a>
+            </div>
           </div>
         </div>
 
-        <div className="pt-6 flex items-center justify-center text-center text-xs text-gray-500 dark:text-gray-400">
-          <div>
-            &copy; Copyrights Codbiz 2026. All rights reserved.
-          </div>
+        <div className="pt-6 flex items-center justify-center text-center text-xs text-slate-500 dark:text-slate-400">
+          <span>&copy; Copyrights Codbiz 2026. All rights reserved.</span>
         </div>
       </div>
     </footer>

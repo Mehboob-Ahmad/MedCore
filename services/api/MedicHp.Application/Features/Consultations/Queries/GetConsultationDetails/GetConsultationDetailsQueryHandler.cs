@@ -3,8 +3,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MedicHp.Application.Common;
+using MedicHp.Application.Common.Interfaces;
 using MedicHp.Application.Features.Consultations.DTOs;
 using MedicHp.Domain.Entities.Clinical;
+using MedicHp.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,86 +15,52 @@ namespace MedicHp.Application.Features.Consultations.Queries.GetConsultationDeta
 public class GetConsultationDetailsQueryHandler : IRequestHandler<GetConsultationDetailsQuery, ConsultationDto?>
 {
     private readonly IGenericRepository<Consultation> _consultationRepository;
+    private readonly IPatientAccessService _patientAccessService;
 
-    public GetConsultationDetailsQueryHandler(IGenericRepository<Consultation> consultationRepository)
+    public GetConsultationDetailsQueryHandler(
+        IGenericRepository<Consultation> consultationRepository,
+        IPatientAccessService patientAccessService)
     {
         _consultationRepository = consultationRepository;
+        _patientAccessService = patientAccessService;
     }
 
     public async Task<ConsultationDto?> Handle(GetConsultationDetailsQuery request, CancellationToken cancellationToken)
     {
         var consultation = await _consultationRepository.GetQueryable().AsNoTracking()
             .Include(c => c.Doctor)
+                .ThenInclude(d => d.DoctorProfile)
             .Include(c => c.Patient)
             .Include(c => c.Prescriptions.Where(p => !p.IsDeleted && !p.IsSuperseded))
                 .ThenInclude(p => p.Items.Where(i => !i.IsDeleted).OrderBy(i => i.SortOrder))
+            .Include(c => c.Addenda.Where(a => !a.IsDeleted))
+                .ThenInclude(a => a.AddedByDoctor)
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == request.ConsultationId, cancellationToken);
 
         if (consultation == null)
             return null;
 
-        // Authorization
-        if (consultation.DoctorId != request.UserId && consultation.PatientId != request.UserId)
-            return null; // Unauthorized
-
-        var dto = new ConsultationDto
+        if (!request.IsAdmin && consultation.DoctorId != request.UserId && consultation.PatientId != request.UserId)
         {
-            Id = consultation.Id,
-            AppointmentId = consultation.AppointmentId,
-            DoctorId = consultation.DoctorId,
-            PatientId = consultation.PatientId,
-            Date = consultation.CreatedAt, // Date of consultation creation
-            DoctorName = $"Dr. {consultation.Doctor.FirstName} {consultation.Doctor.LastName}",
-            PatientName = $"{consultation.Patient.FirstName} {consultation.Patient.LastName}",
-            ChiefComplaint = consultation.ChiefComplaint,
-            Symptoms = consultation.Symptoms,
-            Diagnosis = consultation.Diagnosis,
-            TreatmentPlan = consultation.TreatmentPlan,
-            ClinicalNotes = consultation.ClinicalNotes,
-            PatientNotes = consultation.PatientNotes,
-            VisitType = consultation.VisitType,
-            FollowUpDate = consultation.FollowUpDate,
-            FollowUpUrgency = consultation.FollowUpUrgency,
-            FollowUpInstructions = consultation.FollowUpInstructions,
-            IsFinalized = consultation.IsFinalized,
-            FinalizedAt = consultation.FinalizedAt,
-            CreatedAt = consultation.CreatedAt,
-            UpdatedAt = consultation.UpdatedAt
-        };
-
-        // Only doctors can see PrivateNotes
-        if (request.IsDoctor && consultation.DoctorId == request.UserId)
-        {
-            dto.PrivateNotes = consultation.PrivateNotes;
-        }
-        else
-        {
-            dto.PrivateNotes = null;
-        }
-
-        // Map Prescriptions
-        dto.Prescriptions = consultation.Prescriptions.Select(p => new PrescriptionDto
-        {
-            Id = p.Id,
-            IssuedAt = p.IssuedAt,
-            Notes = p.Notes,
-            Items = p.Items.Select(i => new PrescriptionItemDto
+            if (request.IsDoctor)
             {
-                Id = i.Id,
-                MedicationName = i.MedicationName,
-                Strength = i.Strength,
-                Dosage = i.Dosage,
-                Frequency = i.Frequency,
-                Duration = i.Duration,
-                Route = i.Route,
-                Timing = i.Timing,
-                Quantity = i.Quantity,
-                Instructions = i.Instructions,
-                SortOrder = i.SortOrder
-            }).ToList()
-        }).ToList();
+                await _patientAccessService.EnsureDoctorAccessToPatientAsync(
+                    request.UserId, consultation.PatientId, cancellationToken);
 
-        return dto;
+                var consent = await _patientAccessService.HasDataSharingConsentAsync(
+                    consultation.PatientId, cancellationToken);
+                if (!consent)
+                {
+                    throw new ForbiddenAccessException("This patient has disabled cross-doctor history sharing.");
+                }
+            }
+            else
+            {
+                throw new ForbiddenAccessException("You are not authorized to view this consultation.");
+            }
+        }
+
+        return ConsultationDto.FromEntity(consultation, request.UserId, request.IsDoctor);
     }
 }

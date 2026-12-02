@@ -32,9 +32,9 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
 
   return (
     <ProtectedRoute allowedRoles={["Patient"]}>
-      <div className="flex h-full bg-slate-50 dark:bg-slate-900">
+      <div className="flex flex-1 min-h-[calc(100vh-4rem)] bg-slate-50 dark:bg-slate-950">
         {/* Sidebar Navigation */}
-        <aside className="w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 hidden md:block">
+        <aside className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hidden md:block">
           <div className="p-6">
             <h2 className="text-xs uppercase font-bold text-gray-500 tracking-wider">Patient Portal</h2>
           </div>
@@ -67,7 +67,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col min-h-0 overflow-y-auto pb-20 md:pb-0">
+        <main className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
           <div className="flex-1 p-6 lg:p-8">
             {children}
           </div>

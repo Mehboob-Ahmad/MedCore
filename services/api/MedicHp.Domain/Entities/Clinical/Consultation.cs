@@ -7,16 +7,17 @@ namespace MedicHp.Domain.Entities.Clinical;
 
 public class Consultation : SoftDeleteEntity
 {
-    public Guid AppointmentId { get; set; }
-    public Appointment Appointment { get; set; } = null!;
+    public Guid? AppointmentId { get; set; }
+    public Appointment? Appointment { get; set; }
     public Guid DoctorId { get; set; }
     public User Doctor { get; set; } = null!;
     public Guid PatientId { get; set; }
     public User Patient { get; set; } = null!;
-    public string ChiefComplaint { get; set; } = null!;
-    public string Symptoms { get; set; } = null!;
-    public string Diagnosis { get; set; } = null!;
-    public string TreatmentPlan { get; set; } = null!;
+    public DateTime ConsultationDate { get; set; } = DateTime.UtcNow;
+    public string ChiefComplaint { get; set; } = string.Empty;
+    public string Symptoms { get; set; } = string.Empty;
+    public string Diagnosis { get; set; } = string.Empty;
+    public string TreatmentPlan { get; set; } = string.Empty;
     public string? ClinicalNotes { get; set; }
     
     // New Fields for Consultation Workflow

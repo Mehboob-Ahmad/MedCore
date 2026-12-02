@@ -34,15 +34,15 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
 
   return (
     <ProtectedRoute allowedRoles={["Doctor"]}>
-      <div className="flex flex-col h-screen overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-[calc(100vh-4rem)]">
         {user?.isDemoAccount && (
-          <div className="bg-amber-500 text-white text-center py-1.5 font-bold text-sm z-50">
+          <div className="bg-amber-500 text-white text-center py-1.5 font-semibold text-sm">
             DEMO MODE - Data is isolated. Not for real patients.
           </div>
         )}
-        <div className="flex flex-1 overflow-hidden bg-slate-50 dark:bg-slate-900">
+        <div className="flex flex-1 bg-slate-50 dark:bg-slate-950">
           {/* Sidebar Navigation */}
-          <aside className="w-64 border-r border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 hidden md:block overflow-y-auto">
+          <aside className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hidden md:block">
             <div className="p-6">
             <h2 className="text-xs uppercase font-bold text-gray-500 tracking-wider">Doctor Portal</h2>
           </div>
@@ -79,7 +79,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col min-h-0 overflow-y-auto pb-20 md:pb-0">
+        <main className="flex-1 min-w-0 flex flex-col pb-20 md:pb-8">
           <div className="flex-1 p-6 lg:p-8">
             {children}
           </div>

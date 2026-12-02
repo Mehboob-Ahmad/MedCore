@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MedicHp.Application.Common;
+using MedicHp.Application.Common.Interfaces;
 using MedicHp.Application.Features.Consultations.DTOs;
 using MedicHp.Domain.Entities.Clinical;
 using MediatR;
@@ -14,29 +15,22 @@ public class GetPatientSummaryQueryHandler : IRequestHandler<GetPatientSummaryQu
 {
     private readonly IGenericRepository<PatientProfile> _patientProfileRepository;
     private readonly IGenericRepository<Consultation> _consultationRepository;
-    private readonly IGenericRepository<Appointment> _appointmentRepository;
+    private readonly IPatientAccessService _patientAccessService;
 
     public GetPatientSummaryQueryHandler(
         IGenericRepository<PatientProfile> patientProfileRepository,
         IGenericRepository<Consultation> consultationRepository,
-        IGenericRepository<Appointment> appointmentRepository)
+        IPatientAccessService patientAccessService)
     {
         _patientProfileRepository = patientProfileRepository;
         _consultationRepository = consultationRepository;
-        _appointmentRepository = appointmentRepository;
+        _patientAccessService = patientAccessService;
     }
 
     public async Task<PatientSummaryDto?> Handle(GetPatientSummaryQuery request, CancellationToken cancellationToken)
     {
-        var hasConsultation = await _consultationRepository.GetQueryable().AsNoTracking()
-            .AnyAsync(c => c.PatientId == request.PatientId && c.DoctorId == request.DoctorId, cancellationToken);
-        var hasAppointment = await _appointmentRepository.GetQueryable().AsNoTracking()
-            .AnyAsync(a => a.PatientId == request.PatientId && a.DoctorId == request.DoctorId, cancellationToken);
-
-        if (!hasConsultation && !hasAppointment)
-        {
-            throw new UnauthorizedAccessException("You are not authorized to view this patient's clinical summary.");
-        }
+        await _patientAccessService.EnsureDoctorAccessToPatientAsync(
+            request.DoctorId, request.PatientId, cancellationToken);
 
         var profile = await _patientProfileRepository.GetQueryable().AsNoTracking()
             .Include(p => p.User)

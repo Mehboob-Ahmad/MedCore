@@ -3,6 +3,7 @@ using MedicHp.Application.Common;
 using MedicHp.Application.Features.Admin.DTOs;
 using MedicHp.Domain.Entities.Core;
 using MedicHp.Domain.Entities.Clinical;
+using MedicHp.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,15 +31,39 @@ public class GetSystemStatsQueryHandler : IRequestHandler<GetSystemStatsQuery, S
     public async Task<SystemStatsDto> Handle(GetSystemStatsQuery request, CancellationToken cancellationToken)
     {
         var usersQuery = _userRepository.GetQueryable().AsNoTracking();
-        var totalUsers = await usersQuery.CountAsync(cancellationToken);
 
-        var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
-        var monthlyActive = await usersQuery.CountAsync(
-            u => (u.LastLoginAt.HasValue && u.LastLoginAt.Value >= thirtyDaysAgo) || u.CreatedAt >= thirtyDaysAgo,
+        // Total genuine registered platform users (doctors + self-registered/login-enabled patients),
+        // excluding demo/test accounts, clinical-only non-login patient records, and admin accounts.
+        var totalUsers = await usersQuery.CountAsync(
+            u => u.AccountType == AccountType.Registered
+                 && (u.DoctorProfile == null || !u.DoctorProfile.IsDemoAccount)
+                 && u.UserRoles.Any(ur => ur.Role != null
+                     && (ur.Role.NormalizedName == "DOCTOR" || ur.Role.NormalizedName == "PATIENT")),
             cancellationToken);
 
-        var totalDoctors = await _doctorProfileRepository.GetQueryable().AsNoTracking().CountAsync(cancellationToken);
-        var totalPatients = await _patientProfileRepository.GetQueryable().AsNoTracking().CountAsync(cancellationToken);
+        // Monthly Active Users (MAU): genuine registered users with a successful login in the last 30 days.
+        // Never falls back to CreatedAt, never counts failed logins or never-logged-in users, excludes demo accounts.
+        var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
+        var monthlyActive = await usersQuery.CountAsync(
+            u => u.AccountType == AccountType.Registered
+                 && (u.DoctorProfile == null || !u.DoctorProfile.IsDemoAccount)
+                 && u.UserRoles.Any(ur => ur.Role != null
+                     && (ur.Role.NormalizedName == "DOCTOR" || ur.Role.NormalizedName == "PATIENT"))
+                 && u.LastLoginAt.HasValue
+                 && u.LastLoginAt.Value >= thirtyDaysAgo,
+            cancellationToken);
+
+        // Total genuine Doctors: valid DoctorProfile + Doctor role + non-demo Registered account.
+        var totalDoctors = await _doctorProfileRepository.GetQueryable().AsNoTracking()
+            .CountAsync(
+                d => !d.IsDemoAccount
+                     && d.User.AccountType == AccountType.Registered
+                     && d.User.UserRoles.Any(ur => ur.Role != null && ur.Role.NormalizedName == "DOCTOR"),
+                cancellationToken);
+
+        // Total Patients: self-registered patients + doctor-added clinical patients, excluding demo accounts.
+        var totalPatients = await _patientProfileRepository.GetQueryable().AsNoTracking()
+            .CountAsync(p => p.User.AccountType != AccountType.Demo, cancellationToken);
 
         return new SystemStatsDto
         {

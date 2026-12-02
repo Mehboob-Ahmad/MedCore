@@ -1,70 +1,78 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MedicHp.Application.Common;
+using MedicHp.Application.Common.Interfaces;
 using MedicHp.Application.Features.Consultations.DTOs;
 using MedicHp.Domain.Entities.Clinical;
+using MedicHp.Shared.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicHp.Application.Features.Consultations.Queries.GetPatientConsultationHistory;
 
-public class GetPatientConsultationHistoryQueryHandler : IRequestHandler<GetPatientConsultationHistoryQuery, List<ConsultationSummaryDto>>
+public class GetPatientConsultationHistoryQueryHandler : IRequestHandler<GetPatientConsultationHistoryQuery, List<ConsultationDto>>
 {
     private readonly IGenericRepository<Consultation> _consultationRepository;
-    private readonly IGenericRepository<Appointment> _appointmentRepository;
+    private readonly IPatientAccessService _patientAccessService;
 
     public GetPatientConsultationHistoryQueryHandler(
         IGenericRepository<Consultation> consultationRepository,
-        IGenericRepository<Appointment> appointmentRepository)
+        IPatientAccessService patientAccessService)
     {
         _consultationRepository = consultationRepository;
-        _appointmentRepository = appointmentRepository;
+        _patientAccessService = patientAccessService;
     }
 
-    public async Task<List<ConsultationSummaryDto>> Handle(GetPatientConsultationHistoryQuery request, CancellationToken cancellationToken)
+    public async Task<List<ConsultationDto>> Handle(GetPatientConsultationHistoryQuery request, CancellationToken cancellationToken)
     {
+        var restrictToOwnOnly = false;
+
         if (!request.IsAdmin)
         {
             if (request.IsDoctor)
             {
-                var hasConsultation = await _consultationRepository.GetQueryable().AsNoTracking()
-                    .AnyAsync(c => c.PatientId == request.PatientId && c.DoctorId == request.UserId, cancellationToken);
-                var hasAppointment = await _appointmentRepository.GetQueryable().AsNoTracking()
-                    .AnyAsync(a => a.PatientId == request.PatientId && a.DoctorId == request.UserId, cancellationToken);
+                await _patientAccessService.EnsureDoctorAccessToPatientAsync(
+                    request.UserId, request.PatientId, cancellationToken);
 
-                if (!hasConsultation && !hasAppointment)
-                    throw new UnauthorizedAccessException("You are not authorized to view this patient's consultation history.");
+                var consent = await _patientAccessService.HasDataSharingConsentAsync(
+                    request.PatientId, cancellationToken);
+                if (!consent)
+                {
+                    restrictToOwnOnly = true;
+                }
             }
             else if (request.UserId != request.PatientId)
             {
-                throw new UnauthorizedAccessException("You can only view your own consultation history.");
+                throw new ForbiddenAccessException("You can only view your own consultation history.");
             }
         }
 
         var query = _consultationRepository.GetQueryable().AsNoTracking()
             .Include(c => c.Doctor)
+                .ThenInclude(d => d.DoctorProfile)
             .Include(c => c.Patient)
+            .Include(c => c.Prescriptions.Where(p => !p.IsDeleted && !p.IsSuperseded))
+                .ThenInclude(p => p.Items.Where(i => !i.IsDeleted))
+            .Include(c => c.Addenda.Where(a => !a.IsDeleted))
+                .ThenInclude(a => a.AddedByDoctor)
             .Where(c => c.PatientId == request.PatientId);
-        
+
+        if (restrictToOwnOnly)
+        {
+            query = query.Where(c => c.DoctorId == request.UserId);
+        }
+
         var consultations = await query
-            .OrderByDescending(c => c.CreatedAt)
+            .OrderByDescending(c => c.ConsultationDate)
+            .ThenByDescending(c => c.CreatedAt)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        return consultations.Select(c => new ConsultationSummaryDto
-        {
-            Id = c.Id,
-            PatientId = c.PatientId,
-            PatientName = $"{c.Patient.FirstName} {c.Patient.LastName}",
-            DoctorId = c.DoctorId,
-            DoctorName = $"Dr. {c.Doctor.FirstName} {c.Doctor.LastName}",
-            ChiefComplaint = c.ChiefComplaint,
-            Diagnosis = c.Diagnosis,
-            VisitType = c.VisitType,
-            IsFinalized = c.IsFinalized,
-            CreatedAt = c.CreatedAt
-        }).ToList();
+        return consultations
+            .Select(c => ConsultationDto.FromEntity(c, request.UserId, request.IsDoctor))
+            .ToList();
     }
 }

@@ -203,6 +203,7 @@ public static class DatabaseSeeder
                         PhoneNumber = "+923000000099",
                         PhoneNumberConfirmed = true,
                         AccountStatus = MedicHp.Domain.Enums.AccountStatus.Active,
+                        AccountType = MedicHp.Domain.Enums.AccountType.Demo,
                         CreatedAt = DateTime.UtcNow
                     };
                     demoUser.PasswordHash = hasher.HashPassword(demoUser, "demo123");
@@ -274,10 +275,29 @@ public static class DatabaseSeeder
                         demoUser.DoctorProfile.IsDemoAccount = true;
                         demoChanged = true;
                     }
+                    if (demoUser.AccountType != MedicHp.Domain.Enums.AccountType.Demo)
+                    {
+                        demoUser.AccountType = MedicHp.Domain.Enums.AccountType.Demo;
+                        demoChanged = true;
+                    }
                     if (demoChanged)
                     {
                         await context.SaveChangesAsync();
                     }
+                }
+
+                // Ensure any existing demo doctor profile users also carry AccountType.Demo
+                var syncedDemoUsers = await context.Users
+                    .Include(u => u.DoctorProfile)
+                    .Where(u => u.DoctorProfile != null && u.DoctorProfile.IsDemoAccount && u.AccountType != MedicHp.Domain.Enums.AccountType.Demo)
+                    .ToListAsync();
+                if (syncedDemoUsers.Count > 0)
+                {
+                    foreach (var du in syncedDemoUsers)
+                    {
+                        du.AccountType = MedicHp.Domain.Enums.AccountType.Demo;
+                    }
+                    await context.SaveChangesAsync();
                 }
             }
         }

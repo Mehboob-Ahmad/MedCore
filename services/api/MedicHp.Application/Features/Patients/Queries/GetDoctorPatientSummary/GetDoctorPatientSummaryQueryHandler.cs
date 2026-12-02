@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MedicHp.Shared.Exceptions;
 using MedicHp.Application.Common;
+using MedicHp.Application.Common.Interfaces;
 using MedicHp.Application.Features.Patients.DTOs;
 using MedicHp.Application.Features.Records.DTOs;
 using MedicHp.Domain.Entities.Clinical;
@@ -15,16 +16,16 @@ public class GetDoctorPatientSummaryQueryHandler : IRequestHandler<GetDoctorPati
 {
     private readonly IGenericRepository<PatientProfile> _patientProfileRepository;
     private readonly IGenericRepository<Consultation> _consultationRepository;
-    private readonly IGenericRepository<Appointment> _appointmentRepository;
+    private readonly IPatientAccessService _patientAccessService;
 
     public GetDoctorPatientSummaryQueryHandler(
         IGenericRepository<PatientProfile> patientProfileRepository,
         IGenericRepository<Consultation> consultationRepository,
-        IGenericRepository<Appointment> appointmentRepository)
+        IPatientAccessService patientAccessService)
     {
         _patientProfileRepository = patientProfileRepository;
         _consultationRepository = consultationRepository;
-        _appointmentRepository = appointmentRepository;
+        _patientAccessService = patientAccessService;
     }
 
     public async Task<DoctorPatientSummaryDto> Handle(GetDoctorPatientSummaryQuery request, CancellationToken cancellationToken)
@@ -42,18 +43,12 @@ public class GetDoctorPatientSummaryQueryHandler : IRequestHandler<GetDoctorPati
             throw new NotFoundException(nameof(PatientProfile), request.PatientId);
         }
 
+        await _patientAccessService.EnsureDoctorAccessToPatientAsync(
+            request.DoctorId, request.PatientId, cancellationToken);
+
         var consultations = await _consultationRepository.GetAsync(
             c => c.PatientId == request.PatientId && c.DoctorId == request.DoctorId,
             cancellationToken: cancellationToken);
-            
-        var appointments = await _appointmentRepository.GetAsync(
-            a => a.PatientId == request.PatientId && a.DoctorId == request.DoctorId,
-            cancellationToken: cancellationToken);
-
-        if (!consultations.Any() && !appointments.Any())
-        {
-            throw new UnauthorizedAccessException("You are not authorized to view this patient's profile. You must have an appointment or consultation with this patient.");
-        }
 
         return new DoctorPatientSummaryDto
         {

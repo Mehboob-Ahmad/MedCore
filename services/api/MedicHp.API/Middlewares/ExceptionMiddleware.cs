@@ -47,6 +47,7 @@ public class ExceptionMiddleware
             statusCode = exception switch
             {
                 NotFoundException => HttpStatusCode.NotFound,
+                ForbiddenAccessException => HttpStatusCode.Forbidden,
                 ValidationException => HttpStatusCode.BadRequest,
                 _ => HttpStatusCode.BadRequest
             };

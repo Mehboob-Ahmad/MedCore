@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\MedicHp.Application\MedicHp.Application.csproj" />
     <ProjectReference Include="..\..\MedicHp.Infrastructure\MedicHp.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\MedicHp.Persistence\MedicHp.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

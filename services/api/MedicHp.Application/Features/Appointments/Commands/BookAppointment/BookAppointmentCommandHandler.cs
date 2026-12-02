@@ -20,6 +20,7 @@ public class BookAppointmentCommandHandler : IRequestHandler<BookAppointmentComm
     private readonly IGenericRepository<Appointment> _appointmentRepository;
     private readonly IGenericRepository<AppointmentStatusHistory> _statusHistoryRepository;
     private readonly IGenericRepository<Notification> _notificationRepository;
+    private readonly MedicHp.Application.Common.Interfaces.IPatientAccessService _patientAccessService;
     private readonly IUnitOfWork _unitOfWork;
 
     public BookAppointmentCommandHandler(
@@ -30,6 +31,7 @@ public class BookAppointmentCommandHandler : IRequestHandler<BookAppointmentComm
         IGenericRepository<Appointment> appointmentRepository,
         IGenericRepository<AppointmentStatusHistory> statusHistoryRepository,
         IGenericRepository<Notification> notificationRepository,
+        MedicHp.Application.Common.Interfaces.IPatientAccessService patientAccessService,
         IUnitOfWork unitOfWork)
     {
         _patientProfileRepository = patientProfileRepository;
@@ -39,6 +41,7 @@ public class BookAppointmentCommandHandler : IRequestHandler<BookAppointmentComm
         _appointmentRepository = appointmentRepository;
         _statusHistoryRepository = statusHistoryRepository;
         _notificationRepository = notificationRepository;
+        _patientAccessService = patientAccessService;
         _unitOfWork = unitOfWork;
     }
 
@@ -154,6 +157,7 @@ public class BookAppointmentCommandHandler : IRequestHandler<BookAppointmentComm
             SentAt = DateTime.UtcNow
         };
         await _notificationRepository.AddAsync(notification, cancellationToken);
+        await _patientAccessService.EnsureDoctorPatientLinkAsync(request.DoctorId, request.UserId, "Appointment", cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -294,6 +294,10 @@ export const DoctorService = {
     const response = await apiClient.get(`/patients/${patientId}/clinical-summary`);
     return response.data;
   },
+  getPatients: async () => {
+    const response = await apiClient.get('/doctors/patients');
+    return response.data;
+  },
   addPatient: async (data: any) => {
     const response = await apiClient.post('/doctors/patients', data);
     return response.data;
@@ -304,6 +308,45 @@ export const DoctorService = {
   },
   getAvailableSlots: async (id: string, date: string) => {
     const response = await apiClient.get(`/doctors/${id}/slots?date=${date}`);
+    return response.data;
+  },
+};
+
+export const ConsultationService = {
+  getPatientHistory: async (patientId: string) => {
+    const response = await apiClient.get(`/consultations/patient/${patientId}`);
+    return response.data;
+  },
+  getDetails: async (id: string) => {
+    const response = await apiClient.get(`/consultations/${id}`);
+    return response.data;
+  },
+  create: async (data: any) => {
+    const response = await apiClient.post('/consultations', data);
+    return response.data;
+  },
+  saveDraft: async (id: string, data: any) => {
+    const response = await apiClient.put(`/consultations/${id}/draft`, data);
+    return response.data;
+  },
+  savePrescription: async (id: string, data: any) => {
+    const response = await apiClient.put(`/consultations/${id}/prescription`, data);
+    return response.data;
+  },
+  finalize: async (id: string) => {
+    const response = await apiClient.post(`/consultations/${id}/finalize`);
+    return response.data;
+  },
+  addAddendum: async (id: string, content: string, reason: string = 'Clinical Amendment') => {
+    const response = await apiClient.post(`/consultations/${id}/addenda`, { content, reason });
+    return response.data;
+  },
+  deleteDraft: async (id: string) => {
+    const response = await apiClient.delete(`/consultations/${id}`);
+    return response.data;
+  },
+  getAudit: async (id: string) => {
+    const response = await apiClient.get(`/consultations/${id}/audit`);
     return response.data;
   },
 };

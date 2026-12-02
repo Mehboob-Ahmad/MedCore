@@ -467,7 +467,7 @@ namespace MedicHp.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<Guid>("AppointmentId")
+                    b.Property<Guid?>("AppointmentId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("ChiefComplaint")
@@ -476,6 +476,11 @@ namespace MedicHp.Persistence.Migrations
 
                     b.Property<string>("ClinicalNotes")
                         .HasColumnType("text");
+
+                    b.Property<DateTime>("ConsultationDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -551,11 +556,11 @@ namespace MedicHp.Persistence.Migrations
 
                     b.HasIndex("AppointmentId")
                         .IsUnique()
-                        .HasFilter("\"IsDeleted\" = false");
+                        .HasFilter("\"AppointmentId\" IS NOT NULL AND \"IsDeleted\" = false");
 
-                    b.HasIndex("DoctorId");
+                    b.HasIndex("DoctorId", "PatientId");
 
-                    b.HasIndex("PatientId");
+                    b.HasIndex("PatientId", "ConsultationDate");
 
                     b.ToTable("Consultations", "clinical");
                 });
@@ -830,6 +835,63 @@ namespace MedicHp.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("DoctorFavoriteMedicines");
+                });
+
+            modelBuilder.Entity("MedicHp.Domain.Entities.Clinical.DoctorPatient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("AccessSource")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("DoctorId", "PatientId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("DoctorPatients", "clinical");
                 });
 
             modelBuilder.Entity("MedicHp.Domain.Entities.Clinical.DoctorPaymentMethod", b =>
@@ -2194,6 +2256,11 @@ namespace MedicHp.Persistence.Migrations
                     b.Property<int>("AccountStatus")
                         .HasColumnType("integer");
 
+                    b.Property<int>("AccountType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -2299,7 +2366,11 @@ namespace MedicHp.Persistence.Migrations
 
                     b.HasIndex("AccountStatus");
 
+                    b.HasIndex("AccountType");
+
                     b.HasIndex("InvitedByUserId");
+
+                    b.HasIndex("LastLoginAt");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
@@ -2923,9 +2994,7 @@ namespace MedicHp.Persistence.Migrations
                 {
                     b.HasOne("MedicHp.Domain.Entities.Clinical.Appointment", "Appointment")
                         .WithOne("Consultation")
-                        .HasForeignKey("MedicHp.Domain.Entities.Clinical.Consultation", "AppointmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("MedicHp.Domain.Entities.Clinical.Consultation", "AppointmentId");
 
                     b.HasOne("MedicHp.Domain.Entities.Core.User", "Doctor")
                         .WithMany()
@@ -2951,7 +3020,7 @@ namespace MedicHp.Persistence.Migrations
                     b.HasOne("MedicHp.Domain.Entities.Core.User", "AddedByDoctor")
                         .WithMany()
                         .HasForeignKey("AddedByDoctorId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("MedicHp.Domain.Entities.Clinical.Consultation", "Consultation")
@@ -3018,6 +3087,25 @@ namespace MedicHp.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("MedicHp.Domain.Entities.Clinical.DoctorPatient", b =>
+                {
+                    b.HasOne("MedicHp.Domain.Entities.Core.User", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MedicHp.Domain.Entities.Core.User", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MedicHp.Domain.Entities.Clinical.DoctorPaymentMethod", b =>

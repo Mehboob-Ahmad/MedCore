@@ -21,6 +21,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<MedicHp.Application.Features.Auth.Interfaces.IAuthService, MedicHp.Application.Features.Auth.Services.AuthService>();
+        services.AddScoped<MedicHp.Application.Common.Interfaces.IPatientAccessService, MedicHp.Application.Common.Services.PatientAccessService>();
         services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<MedicHp.Domain.Entities.Core.User>, Microsoft.AspNetCore.Identity.PasswordHasher<MedicHp.Domain.Entities.Core.User>>();
         services.Configure<Microsoft.AspNetCore.Identity.PasswordHasherOptions>(options =>
         {

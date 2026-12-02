@@ -19,6 +19,7 @@ public class User : SoftDeleteEntity
     public Guid? ProfilePhotoFileId { get; set; }
     public File? ProfilePhotoFile { get; set; }
     public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
+    public AccountType AccountType { get; set; } = AccountType.Registered;
     public string? SuspensionReason { get; set; }
     public int FailedLoginAttempts { get; set; } = 0;
     public DateTime? LockoutEnd { get; set; }
