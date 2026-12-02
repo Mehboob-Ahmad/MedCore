@@ -249,10 +249,10 @@ export default function SearchPage() {
             <span className="text-gray-600 dark:text-gray-400 font-medium">
               {loading ? "Searching..." : `${doctors.length} doctors found`}
             </span>
-            <select className="border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg text-sm font-medium py-2 px-3 focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]">
-              <option>Sort by Relevance</option>
-              <option>Sort by Fee: Low to High</option>
-              <option>Sort by Rating</option>
+            <select className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg text-sm font-medium py-2 px-3 focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]">
+              <option className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Sort by Relevance</option>
+              <option className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Sort by Fee: Low to High</option>
+              <option className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Sort by Rating</option>
             </select>
           </div>
 

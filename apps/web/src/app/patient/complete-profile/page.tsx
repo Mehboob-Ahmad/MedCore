@@ -108,7 +108,7 @@ export default function CompleteProfilePage() {
                     required
                     value={formData.gender}
                     onChange={(e) => setFormData({...formData, gender: e.target.value})}
-                    className="block w-full rounded-xl border-gray-300 focus:ring-primary-500 focus:border-primary-500 sm:text-sm h-11 border transition-colors bg-surface-50"
+                    className="block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-primary-500 focus:border-primary-500 sm:text-sm h-11 px-3 transition-colors"
                   >
                     <option value="">Select</option>
                     <option value="Male">Male</option>
@@ -129,7 +129,7 @@ export default function CompleteProfilePage() {
                     name="bloodType"
                     value={formData.bloodType}
                     onChange={(e) => setFormData({...formData, bloodType: e.target.value})}
-                    className="pl-9 block w-full rounded-xl border-gray-300 focus:ring-primary-500 focus:border-primary-500 sm:text-sm h-11 border transition-colors bg-surface-50"
+                    className="pl-9 block w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-primary-500 focus:border-primary-500 sm:text-sm h-11 pr-3 transition-colors"
                   >
                     <option value="">Select</option>
                     <option value="A+">A+</option>

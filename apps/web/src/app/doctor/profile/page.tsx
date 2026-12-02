@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@medichp/ui";
 import { Input } from "@medichp/ui";
 import { Button } from "@medichp/ui";
-import { User, Mail, Phone, MapPin, FileBadge, DollarSign } from "lucide-react";
+import { User, Mail, Phone, MapPin } from "lucide-react";
 import { DoctorService } from "@medichp/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -118,19 +118,19 @@ export default function DoctorProfile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">First Name (Readonly)</label>
-                  <Input value={formData.firstName} readOnly className="bg-gray-50" />
+                  <Input value={formData.firstName} readOnly className="bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200" />
                 </div>
                 
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Last Name (Readonly)</label>
-                  <Input value={formData.lastName} readOnly className="bg-gray-50" />
+                  <Input value={formData.lastName} readOnly className="bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200" />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Email Address (Readonly)</label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input type="email" value={formData.email} readOnly className="pl-9 bg-gray-50" />
+                    <Input type="email" value={formData.email} readOnly className="pl-9 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200" />
                   </div>
                 </div>
 
@@ -156,10 +156,12 @@ export default function DoctorProfile() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Consultation Fee</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Consultation Fee (PKR)</label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input type="number" value={formData.consultationFee} onChange={e => setFormData({...formData, consultationFee: Number(e.target.value)})} className="pl-9" />
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-500 dark:text-gray-400 pointer-events-none">
+                      PKR
+                    </span>
+                    <Input type="number" min={0} value={formData.consultationFee} onChange={e => setFormData({...formData, consultationFee: Number(e.target.value)})} className="pl-12" />
                   </div>
                 </div>
 

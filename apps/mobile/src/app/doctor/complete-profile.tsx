@@ -25,7 +25,7 @@ export default function CompleteProfile() {
     try {
       setLoading(true);
       // Mock API Call: await authService.completeDoctorProfile(formData);
-      
+
       Alert.alert('Success', 'Profile completed successfully!');
       router.push('/doctor/dashboard');
     } catch (error: any) {
@@ -42,32 +42,32 @@ export default function CompleteProfile() {
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Specialization *</Text>
-        <TextInput style={styles.input} placeholder="e.g. Cardiology" value={formData.specialization} onChangeText={(t) => setFormData({...formData, specialization: t})} />
+        <TextInput style={styles.input} placeholder="e.g. Cardiology" value={formData.specialization} onChangeText={(t) => setFormData({ ...formData, specialization: t })} />
       </View>
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Contact Number *</Text>
-        <TextInput style={styles.input} keyboardType="phone-pad" placeholder="+1 (555) 000-0000" value={formData.contactNumber} onChangeText={(t) => setFormData({...formData, contactNumber: t})} />
+        <TextInput style={styles.input} keyboardType="phone-pad" placeholder="+1 (555) 000-0000" value={formData.contactNumber} onChangeText={(t) => setFormData({ ...formData, contactNumber: t })} />
       </View>
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Licensing Authority *</Text>
-        <TextInput style={styles.input} placeholder="e.g. Medical Council" value={formData.licensingAuthority} onChangeText={(t) => setFormData({...formData, licensingAuthority: t})} />
+        <TextInput style={styles.input} placeholder="e.g. Medical Council" value={formData.licensingAuthority} onChangeText={(t) => setFormData({ ...formData, licensingAuthority: t })} />
       </View>
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Clinic / Hospital Name *</Text>
-        <TextInput style={styles.input} placeholder="City General Hospital" value={formData.clinicName} onChangeText={(t) => setFormData({...formData, clinicName: t})} />
-      </View>
-      
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Availability Hours *</Text>
-        <TextInput style={styles.input} placeholder="Mon-Fri, 9:00 AM - 5:00 PM" value={formData.availabilityHours} onChangeText={(t) => setFormData({...formData, availabilityHours: t})} />
+        <TextInput style={styles.input} placeholder="City General Hospital" value={formData.clinicName} onChangeText={(t) => setFormData({ ...formData, clinicName: t })} />
       </View>
 
       <View style={styles.inputGroup}>
-        <Text style={styles.label}>Consultation Fee ($) *</Text>
-        <TextInput style={styles.input} keyboardType="decimal-pad" placeholder="100" value={formData.consultationFee} onChangeText={(t) => setFormData({...formData, consultationFee: t})} />
+        <Text style={styles.label}>Availability Hours *</Text>
+        <TextInput style={styles.input} placeholder="Mon-Fri, 9:00 AM - 5:00 PM" value={formData.availabilityHours} onChangeText={(t) => setFormData({ ...formData, availabilityHours: t })} />
+      </View>
+
+      <View style={styles.inputGroup}>
+        <Text style={styles.label}>Consultation Fee (PKR) *</Text>
+        <TextInput style={styles.input} keyboardType="decimal-pad" placeholder="1500" value={formData.consultationFee} onChangeText={(t) => setFormData({ ...formData, consultationFee: t })} />
       </View>
 
       <Pressable style={styles.button} onPress={handleSave} disabled={loading}>

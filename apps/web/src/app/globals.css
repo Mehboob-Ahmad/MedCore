@@ -20,18 +20,37 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #f9fafb;
   --foreground: #111827;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --background: #0f172a;
     --foreground: #f8fafc;
   }
   @theme {
     --color-surface-100: #1e293b;
     --color-primary-600: #38bdf8;
+  }
+}
+
+/* Native select/option lists follow system display theme cleanly */
+select,
+select option,
+select optgroup {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+@media (prefers-color-scheme: dark) {
+  select,
+  select option,
+  select optgroup {
+    background-color: #0f172a;
+    color: #ffffff;
   }
 }
 

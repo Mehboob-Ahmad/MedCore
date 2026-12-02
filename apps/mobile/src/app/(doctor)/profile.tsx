@@ -84,11 +84,11 @@ export default function DoctorProfile() {
 
       <View style={styles.row}>
         <View style={[styles.inputGroup, { flex: 1, marginRight: 10 }]}>
-          <Text style={styles.label}>Consultation Fee ($)</Text>
+          <Text style={styles.label}>Consultation Fee (PKR)</Text>
           <TextInput
             style={styles.input}
             keyboardType="numeric"
-            placeholder="150"
+            placeholder="1500"
             value={formData.consultationFee}
             onChangeText={(val) => setFormData({ ...formData, consultationFee: val })}
           />

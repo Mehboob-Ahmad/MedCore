@@ -477,7 +477,7 @@ export default function PatientMedicalHistoryPage() {
                 <select
                   value={newForm.visitType}
                   onChange={(e) => setNewForm({ ...newForm, visitType: e.target.value })}
-                  className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
+                  className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-3 text-sm"
                 >
                   <option value="Consultation">Consultation</option>
                   <option value="Initial">Initial Assessment</option>

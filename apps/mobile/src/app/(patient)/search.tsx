@@ -104,7 +104,7 @@ export default function DoctorSearch() {
                 <Text style={styles.doctorBio} numberOfLines={2}>{doctor.bio}</Text>
                 
                 <View style={styles.cardFooter}>
-                  <Text style={styles.feeText}>${doctor.consultationFee} / Visit</Text>
+                  <Text style={styles.feeText}>PKR {doctor.consultationFee} / Visit</Text>
                   <Pressable style={styles.bookButton} onPress={() => router.push(`/(patient)/book/${doctor.doctorId}`)}>
                     <Text style={styles.bookButtonText}>Book Appointment</Text>
                   </Pressable>

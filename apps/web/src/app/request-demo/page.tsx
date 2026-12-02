@@ -140,14 +140,14 @@ export default function RequestDemoPage() {
                     value={formData.professionalType}
                     onChange={handleChange}
                     required
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-600)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <option value="Medical Doctor">Medical Doctor</option>
-                    <option value="Dentist">Dentist</option>
-                    <option value="Psychologist">Psychologist</option>
-                    <option value="Speech & Language Therapist">Speech & Language Therapist</option>
-                    <option value="Physiotherapist">Physiotherapist</option>
-                    <option value="Other Healthcare Professional">Other Healthcare Professional</option>
+                    <option value="Medical Doctor" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Medical Doctor</option>
+                    <option value="Dentist" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Dentist</option>
+                    <option value="Psychologist" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Psychologist</option>
+                    <option value="Speech & Language Therapist" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Speech &amp; Language Therapist</option>
+                    <option value="Physiotherapist" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Physiotherapist</option>
+                    <option value="Other Healthcare Professional" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Other Healthcare Professional</option>
                   </select>
                 </div>
                 <div className="space-y-1">

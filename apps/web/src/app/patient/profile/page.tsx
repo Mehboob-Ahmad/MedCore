@@ -301,7 +301,7 @@ export default function PatientProfile() {
                       <select 
                         value={formData.gender} 
                         onChange={e => setFormData({...formData, gender: e.target.value})}
-                        className="w-full h-11 px-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]"
+                        className="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]"
                       >
                         <option value="">Select Gender</option>
                         <option value="Male">Male</option>
@@ -314,7 +314,7 @@ export default function PatientProfile() {
                       <select 
                         value={formData.bloodType} 
                         onChange={e => setFormData({...formData, bloodType: e.target.value})}
-                        className="w-full h-11 px-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]"
+                        className="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-[var(--color-primary-600)] focus:border-[var(--color-primary-600)]"
                       >
                         <option value="">Select Blood Type</option>
                         {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(bt => <option key={bt} value={bt}>{bt}</option>)}

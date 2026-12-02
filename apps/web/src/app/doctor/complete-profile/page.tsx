@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { UserCircle, BriefcaseMedical, Phone, Building2, Clock, DollarSign, FileBadge, MapPin } from "lucide-react";
+import { UserCircle, BriefcaseMedical, Phone, Building2, Clock, FileBadge, MapPin } from "lucide-react";
 import { Button } from "@medichp/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@medichp/ui";
 import { Input } from "@medichp/ui";
@@ -132,12 +132,12 @@ export default function CompleteProfilePage() {
                       name="cityId"
                       value={formData.cityId}
                       onChange={(e) => setFormData({...formData, cityId: e.target.value})}
-                      className="pl-10 h-10 w-full border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-md text-sm text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-[var(--color-primary-600)] focus:border-transparent transition-shadow outline-none"
+                      className="pl-10 h-10 w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-md text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[var(--color-primary-600)] focus:border-transparent transition-shadow outline-none"
                       required
                     >
-                      <option value="">Select a City</option>
+                      <option value="" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">Select a City</option>
                       {cities.map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
+                        <option key={c.id} value={c.id} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-white">{c.name}</option>
                       ))}
                     </select>
                   </div>
@@ -154,8 +154,10 @@ export default function CompleteProfilePage() {
                 <div className="space-y-1">
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Consultation Fee (PKR)</label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    <Input type="number" name="consultationFee" value={formData.consultationFee} onChange={handleChange} placeholder="1000" className="pl-10" required />
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-500 dark:text-gray-400 pointer-events-none">
+                      PKR
+                    </span>
+                    <Input type="number" min={0} name="consultationFee" value={formData.consultationFee} onChange={handleChange} placeholder="1000" className="pl-12" required />
                   </div>
                 </div>
               </div>

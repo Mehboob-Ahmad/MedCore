@@ -73,7 +73,7 @@ export default function DoctorDashboard() {
           <Text style={styles.statLabel}>Pending Reports</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: '#e6f7ff' }]}>
-          <Text style={[styles.statNumber, { color: '#0050b3' }]}>${data?.revenueThisMonth || 0}</Text>
+          <Text style={[styles.statNumber, { color: '#0050b3' }]}>PKR {data?.revenueThisMonth || 0}</Text>
           <Text style={[styles.statLabel, { color: '#0050b3' }]}>Monthly Revenue</Text>
         </View>
       </View>
