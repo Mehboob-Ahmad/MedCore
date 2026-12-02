@@ -32,13 +32,16 @@ public class GetSystemStatsQueryHandler : IRequestHandler<GetSystemStatsQuery, S
     {
         var usersQuery = _userRepository.GetQueryable().AsNoTracking();
 
-        // Total genuine registered platform users (doctors + self-registered/login-enabled patients),
-        // excluding demo/test accounts, clinical-only non-login patient records, and admin accounts.
+        // Total genuine registered platform users (doctors + self-registered/login-enabled patients + admins),
+        // excluding demo/test accounts and clinical-only non-login patient records.
         var totalUsers = await usersQuery.CountAsync(
             u => u.AccountType == AccountType.Registered
                  && (u.DoctorProfile == null || !u.DoctorProfile.IsDemoAccount)
                  && u.UserRoles.Any(ur => ur.Role != null
-                     && (ur.Role.NormalizedName == "DOCTOR" || ur.Role.NormalizedName == "PATIENT")),
+                     && (ur.Role.NormalizedName == "DOCTOR"
+                         || ur.Role.NormalizedName == "PATIENT"
+                         || ur.Role.NormalizedName == "SYSTEMADMIN"
+                         || ur.Role.NormalizedName == "ADMIN")),
             cancellationToken);
 
         // Monthly Active Users (MAU): genuine registered users with a successful login in the last 30 days.

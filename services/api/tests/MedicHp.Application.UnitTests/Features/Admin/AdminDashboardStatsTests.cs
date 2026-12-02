@@ -93,7 +93,8 @@ public class AdminDashboardStatsTests
         var doctorRole = await db.Roles.FirstAsync(r => r.NormalizedName == "DOCTOR");
         var adminRole = await db.Roles.FirstAsync(r => r.NormalizedName == "SYSTEMADMIN");
 
-        // Seed 1 admin and 1 demo doctor who recently logged in (both must NOT be counted as genuine doctors/users/MAU)
+        // Seed 1 admin and 1 demo doctor who recently logged in:
+        // admin counts in TotalUsers only (not TotalDoctors/TotalPatients/MAU); demo doctor is excluded from all stats.
         var adminUser = new User
         {
             FirstName = "Platform",
@@ -132,7 +133,7 @@ public class AdminDashboardStatsTests
         await db.SaveChangesAsync();
 
         var initialStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
-        initialStats.TotalUsers.Should().Be(0);
+        initialStats.TotalUsers.Should().Be(1); // 1 registered admin (demo doctor excluded)
         initialStats.TotalDoctors.Should().Be(0);
         initialStats.TotalPatients.Should().Be(0);
         initialStats.MonthlyActive.Should().Be(0);
@@ -151,7 +152,7 @@ public class AdminDashboardStatsTests
         });
 
         var afterDocStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
-        afterDocStats.TotalUsers.Should().Be(1);
+        afterDocStats.TotalUsers.Should().Be(2);
         afterDocStats.TotalDoctors.Should().Be(1);
         afterDocStats.TotalPatients.Should().Be(0);
         afterDocStats.MonthlyActive.Should().Be(0);
@@ -168,12 +169,12 @@ public class AdminDashboardStatsTests
         });
 
         var afterSelfPatientStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
-        afterSelfPatientStats.TotalUsers.Should().Be(2);
+        afterSelfPatientStats.TotalUsers.Should().Be(3);
         afterSelfPatientStats.TotalDoctors.Should().Be(1);
         afterSelfPatientStats.TotalPatients.Should().Be(1);
         afterSelfPatientStats.MonthlyActive.Should().Be(0);
 
-        // 3. Doctor adds a new clinical patient (no login account -> TotalPatients +1, TotalUsers unchanged at 2)
+        // 3. Doctor adds a new clinical patient (no login account -> TotalPatients +1, TotalUsers unchanged at 3)
         await addPatientHandler.Handle(new AddPatientCommand
         {
             DoctorId = docDto.Id,
@@ -185,7 +186,7 @@ public class AdminDashboardStatsTests
         }, CancellationToken.None);
 
         var afterClinicalPatientStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
-        afterClinicalPatientStats.TotalUsers.Should().Be(2);
+        afterClinicalPatientStats.TotalUsers.Should().Be(3);
         afterClinicalPatientStats.TotalDoctors.Should().Be(1);
         afterClinicalPatientStats.TotalPatients.Should().Be(2);
 
@@ -202,9 +203,9 @@ public class AdminDashboardStatsTests
 
         var afterDupStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
         afterDupStats.TotalPatients.Should().Be(2);
-        afterDupStats.TotalUsers.Should().Be(2);
+        afterDupStats.TotalUsers.Should().Be(3);
 
-        // 5. Clinical patient later self-registers -> upgrades in-place (TotalUsers +1 to 3, TotalPatients stays 2)
+        // 5. Clinical patient later self-registers -> upgrades in-place (TotalUsers +1 to 4, TotalPatients stays 2)
         await auth.RegisterPatientAsync(new RegisterPatientDto
         {
             FirstName = "Bilal",
@@ -216,7 +217,7 @@ public class AdminDashboardStatsTests
         });
 
         var afterUpgradeStats = await statsHandler.Handle(new GetSystemStatsQuery(), CancellationToken.None);
-        afterUpgradeStats.TotalUsers.Should().Be(3);
+        afterUpgradeStats.TotalUsers.Should().Be(4);
         afterUpgradeStats.TotalPatients.Should().Be(2);
 
         // 6. Demo doctor remains visible in Admin Users list with IsDemoAccount = true
