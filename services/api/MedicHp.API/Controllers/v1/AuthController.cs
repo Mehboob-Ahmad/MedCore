@@ -63,27 +63,103 @@ public class AuthController : ControllerBase
         return Created("", new { success = true, message = "Admin invited successfully.", data = result });
     }
 
+    private const string AccessCookieName = "medichp_access_token";
+    private const string RefreshCookieName = "medichp_refresh_token";
+    private const string RememberCookieName = "medichp_remember";
+
+    private bool IsSecureCookie()
+    {
+        var env = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        return Request.IsHttps || !env.IsDevelopment();
+    }
+
+    private void SetAuthCookies(TokenResponseDto tokens, bool rememberMe)
+    {
+        var secure = IsSecureCookie();
+
+        Response.Cookies.Append(AccessCookieName, tokens.AccessToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
+        });
+
+        Response.Cookies.Append(RefreshCookieName, tokens.RefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api/v1/auth",
+            Expires = rememberMe ? DateTimeOffset.UtcNow.AddDays(30) : null
+        });
+
+        Response.Cookies.Append(RememberCookieName, rememberMe ? "1" : "0", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = SameSiteMode.Lax,
+            Path = "/api/v1/auth",
+            Expires = rememberMe ? DateTimeOffset.UtcNow.AddDays(30) : null
+        });
+    }
+
+    private void ClearAuthCookies()
+    {
+        var secure = IsSecureCookie();
+        Response.Cookies.Delete(AccessCookieName, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/" });
+        Response.Cookies.Delete(RefreshCookieName, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/api/v1/auth" });
+        Response.Cookies.Delete(RememberCookieName, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/api/v1/auth" });
+    }
+
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginDto request)
     {
         var result = await _authService.LoginAsync(request);
+        SetAuthCookies(result, request.RememberMe);
         return Ok(new { success = true, message = "Login successful.", data = result });
     }
 
     [HttpPost("refresh")]
     [AllowAnonymous]
-    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenDto request)
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenDto? request = null)
     {
-        var result = await _authService.RefreshTokenAsync(request);
+        var refreshToken = !string.IsNullOrWhiteSpace(request?.RefreshToken)
+            ? request.RefreshToken
+            : Request.Cookies[RefreshCookieName];
+
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return Unauthorized(new { success = false, message = "Refresh token missing." });
+        }
+
+        var rememberMe = request?.RememberMe ?? (Request.Cookies[RememberCookieName] == "1");
+        var result = await _authService.RefreshTokenAsync(new RefreshTokenDto
+        {
+            RefreshToken = refreshToken,
+            RememberMe = rememberMe
+        });
+
+        SetAuthCookies(result, rememberMe);
         return Ok(new { success = true, data = result });
     }
 
     [HttpPost("logout")]
-    [Authorize]
-    public async Task<IActionResult> Logout([FromBody] RefreshTokenDto request)
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout([FromBody] RefreshTokenDto? request = null)
     {
-        await _authService.LogoutAsync(request.RefreshToken);
+        var refreshToken = !string.IsNullOrWhiteSpace(request?.RefreshToken)
+            ? request.RefreshToken
+            : Request.Cookies[RefreshCookieName];
+
+        if (!string.IsNullOrWhiteSpace(refreshToken))
+        {
+            await _authService.LogoutAsync(refreshToken);
+        }
+
+        ClearAuthCookies();
         return Ok(new { success = true, message = "Logged out successfully." });
     }
 

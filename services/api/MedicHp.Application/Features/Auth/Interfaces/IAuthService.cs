@@ -11,7 +11,7 @@ public interface IAuthService
     Task<UserDto> RegisterDoctorAsync(RegisterDoctorDto request);
     Task<UserDto> InviteAdminAsync(InviteAdminDto request);
     Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenDto request);
-    Task LogoutAsync(string refreshToken);
+    Task LogoutAsync(string? refreshToken);
     
     Task ForgotPasswordAsync(ForgotPasswordDto request);
     Task ResetPasswordAsync(ResetPasswordDto request);

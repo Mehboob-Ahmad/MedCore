@@ -120,6 +120,28 @@ builder.Services.AddAuthentication(options =>
     
     options.Events = new JwtBearerEvents
     {
+        OnMessageReceived = context =>
+        {
+            // Support SignalR query token when negotiating WebSockets
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/chat"))
+            {
+                context.Token = accessToken;
+                return Task.CompletedTask;
+            }
+
+            // Fallback to HttpOnly session cookie when Authorization Bearer header is omitted
+            if (string.IsNullOrEmpty(context.Token) &&
+                string.IsNullOrEmpty(context.Request.Headers.Authorization) &&
+                context.Request.Cookies.TryGetValue("medichp_access_token", out var cookieToken) &&
+                !string.IsNullOrWhiteSpace(cookieToken))
+            {
+                context.Token = cookieToken;
+            }
+
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async context =>
         {
             var userIdStr = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
@@ -169,8 +191,15 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowCredentials());
               
-    options.AddPolicy("AllowAll", policy => 
-        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    options.AddPolicy("DevCors", policy =>
+        policy.SetIsOriginAllowed(origin =>
+                  origin.StartsWith("http://localhost:", StringComparison.OrdinalIgnoreCase) ||
+                  origin.StartsWith("https://localhost:", StringComparison.OrdinalIgnoreCase) ||
+                  origin.StartsWith("http://127.0.0.1:", StringComparison.OrdinalIgnoreCase) ||
+                  origin.StartsWith("https://127.0.0.1:", StringComparison.OrdinalIgnoreCase))
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials());
 });
 
 var app = builder.Build();
@@ -196,7 +225,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.UseCors("AllowAll");
+    app.UseCors("DevCors");
 }
 else
 {

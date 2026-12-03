@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Stethoscope, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@medichp/ui";
 import { Card, CardContent, CardFooter } from "@medichp/ui";
 import { Input } from "@medichp/ui";
@@ -11,17 +12,26 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Logo } from "@/components/Logo";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, isAuthenticated, loading: authLoading, role } = useAuth();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    rememberMe: false
+    rememberMe: true
   });
   const [showPassword, setShowPassword] = useState(false);
-
   const [loginSuccess, setLoginSuccess] = useState(false);
+
+  // Returning users with an active HttpOnly cookie session proceed straight to their dashboard
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && role) {
+      if (role === "Doctor") router.replace("/doctor/dashboard");
+      else if (role === "Patient") router.replace("/patient/dashboard");
+      else if (role === "SystemAdmin" || role === "Admin") router.replace("/admin/dashboard");
+    }
+  }, [authLoading, isAuthenticated, role, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -35,6 +45,21 @@ export default function LoginPage() {
     try {
       await login(formData);
       setLoginSuccess(true);
+
+      // Prompt browser password manager to save credentials securely (no plaintext stored in cookies/localStorage)
+      try {
+        if (typeof window !== "undefined" && "PasswordCredential" in window && navigator.credentials?.store) {
+          const CredentialCtor = (window as any).PasswordCredential;
+          const cred = new CredentialCtor({
+            id: formData.email.trim(),
+            password: formData.password,
+            name: formData.email.trim(),
+          });
+          await navigator.credentials.store(cred);
+        }
+      } catch {
+        // Ignore if browser blocks or doesn't support Credential Management API
+      }
     } catch (err: any) {
       setError(err.message || "Invalid email or password. Please check your credentials.");
     } finally {
@@ -80,17 +105,19 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form className="space-y-4" onSubmit={handleSubmit}>
+            <form method="post" autoComplete="on" className="space-y-4" onSubmit={handleSubmit}>
               <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
+                <label htmlFor="login-email" className="text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input 
+                    id="login-email"
                     type="email" 
                     name="email" 
                     value={formData.email} 
                     onChange={handleChange} 
                     placeholder="doctor@example.com" 
+                    autoComplete="username"
                     className="pl-10 text-base sm:text-sm" 
                     required 
                   />
@@ -99,7 +126,7 @@ export default function LoginPage() {
               
               <div className="space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+                  <label htmlFor="login-password" className="text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
                   <Link href="/forgot-password" className="text-xs font-semibold text-[var(--color-primary-600)] dark:text-sky-400 hover:underline">
                     Forgot password?
                   </Link>
@@ -107,6 +134,7 @@ export default function LoginPage() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input 
+                    id="login-password"
                     type={showPassword ? "text" : "password"} 
                     name="password" 
                     value={formData.password} 
@@ -137,7 +165,7 @@ export default function LoginPage() {
                   className="h-4 w-4 rounded border-gray-300 text-[var(--color-primary-600)] focus:ring-[var(--color-primary-500)] cursor-pointer"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                  Remember me for 30 days
+                  Keep me signed in for 30 days (secure cookie)
                 </label>
               </div>
 

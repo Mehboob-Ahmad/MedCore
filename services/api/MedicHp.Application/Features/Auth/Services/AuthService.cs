@@ -438,6 +438,9 @@ public class AuthService : IAuthService
 
     public async Task<TokenResponseDto> RefreshTokenAsync(RefreshTokenDto request)
     {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+            throw new UnauthorizedAccessException("Refresh token missing.");
+
         var tokenRecord = await _refreshTokenRepository.FirstOrDefaultAsync(
             rt => rt.Token == request.RefreshToken,
             include: q => q.Include(rt => rt.User).ThenInclude(u => u.UserRoles).ThenInclude(ur => ur.Role)
@@ -463,8 +466,13 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Refresh token expired.");
 
         var user = tokenRecord.User;
+        if (user.AccountStatus != MedicHp.Domain.Enums.AccountStatus.Active)
+            throw new UnauthorizedAccessException("Your account has been frozen. Please contact MedicHp administration.");
+
         var newAccessToken = await _tokenService.GenerateAccessTokenAsync(user);
         var newRefreshTokenStr = _tokenService.GenerateRefreshToken();
+
+        var isPersistent = request.RememberMe ?? ((tokenRecord.ExpiresAt - DateTime.UtcNow).TotalDays > 7);
 
         tokenRecord.ReplacedByToken = newRefreshTokenStr;
         await _refreshTokenRepository.UpdateAsync(tokenRecord);
@@ -472,7 +480,7 @@ public class AuthService : IAuthService
         var newRefreshToken = new RefreshToken
         {
             Token = newRefreshTokenStr,
-            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            ExpiresAt = DateTime.UtcNow.AddDays(isPersistent ? 30 : 7),
             IpAddress = "Refreshed",
             UserId = user.Id
         };
@@ -489,8 +497,11 @@ public class AuthService : IAuthService
         };
     }
 
-    public async Task LogoutAsync(string refreshToken)
+    public async Task LogoutAsync(string? refreshToken)
     {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return;
+
         var tokenRecord = await _refreshTokenRepository.FirstOrDefaultAsync(rt => rt.Token == refreshToken);
         if (tokenRecord != null)
         {

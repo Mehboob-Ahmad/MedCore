@@ -21,6 +21,7 @@ export function middleware(request: NextRequest) {
   if (isProtectedPath) {
     // Check for auth token in cookies or authorization header
     const token = 
+      request.cookies.get('medichp_access_token')?.value ||
       request.cookies.get('accessToken')?.value || 
       request.cookies.get('token')?.value || 
       request.cookies.get('auth_token')?.value;

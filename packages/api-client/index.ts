@@ -15,15 +15,57 @@ const API_BASE_URL = getApiBaseUrl();
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Interceptor to attach the JWT token to every request
+let refreshPromise: Promise<string | null> | null = null;
+
+async function tryRefreshSession(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  if (!refreshPromise) {
+    const storedRefresh =
+      localStorage.getItem('medichp_refresh_token') ||
+      sessionStorage.getItem('medichp_refresh_token');
+
+    refreshPromise = apiClient
+      .post('/auth/refresh', storedRefresh ? { refreshToken: storedRefresh } : {})
+      .then((res) => {
+        const access = res.data?.data?.accessToken as string | undefined;
+        const refresh = res.data?.data?.refreshToken as string | undefined;
+        if (access) {
+          if (localStorage.getItem('medichp_refresh_token') || localStorage.getItem('medichp_token')) {
+            localStorage.setItem('medichp_token', access);
+            if (refresh) localStorage.setItem('medichp_refresh_token', refresh);
+          } else {
+            sessionStorage.setItem('medichp_token', access);
+            if (refresh) sessionStorage.setItem('medichp_refresh_token', refresh);
+          }
+          return access;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+function clearClientTokens() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('medichp_token');
+  localStorage.removeItem('medichp_refresh_token');
+  sessionStorage.removeItem('medichp_token');
+  sessionStorage.removeItem('medichp_refresh_token');
+}
+
+// Interceptor to attach the JWT token to every request (HttpOnly cookies are also sent automatically via withCredentials)
 apiClient.interceptors.request.use(
   (config) => {
-    // In a browser environment, we retrieve the token from localStorage or sessionStorage
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('medichp_token') || sessionStorage.getItem('medichp_token');
       if (token && config.headers) {
@@ -35,16 +77,39 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Interceptor to handle responses and standardise error messages
+// Interceptor to handle responses, silent refresh via HttpOnly cookie, and standardised error messages
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const originalRequest = error.config;
     if (error.response) {
-      if (error.response.status === 401) {
+      const url = originalRequest?.url || '';
+      const isAuthEndpoint =
+        url.includes('/auth/login') ||
+        url.includes('/auth/refresh') ||
+        url.includes('/auth/logout') ||
+        url.includes('/auth/register');
+
+      if (error.response.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
+        originalRequest._retry = true;
+        const newAccess = await tryRefreshSession();
+        if (newAccess) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+          return apiClient(originalRequest);
+        }
+
+        clearClientTokens();
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('medichp_token');
-          localStorage.removeItem('medichp_refresh_token');
-          window.location.href = '/login';
+          const p = window.location.pathname;
+          const isProtectedPath =
+            p.startsWith('/admin') ||
+            p.startsWith('/doctor') ||
+            p.startsWith('/patient') ||
+            p.startsWith('/book');
+          if (isProtectedPath) {
+            window.location.href = '/login';
+          }
         }
       }
 
@@ -111,18 +176,24 @@ export const AuthService = {
     const response = await apiClient.post('/auth/reset-password', data);
     return response.data;
   },
+  refresh: async () => {
+    const refreshToken =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('medichp_refresh_token') || sessionStorage.getItem('medichp_refresh_token')
+        : null;
+    const response = await apiClient.post('/auth/refresh', refreshToken ? { refreshToken } : {});
+    return response.data;
+  },
   logout: async () => {
     if (typeof window !== 'undefined') {
-      const refreshToken = localStorage.getItem('medichp_refresh_token');
-      if (refreshToken) {
-        try {
-          await apiClient.post('/auth/logout', { refreshToken });
-        } catch (e) {
-          console.error("Logout API failed", e);
-        }
+      const refreshToken =
+        localStorage.getItem('medichp_refresh_token') || sessionStorage.getItem('medichp_refresh_token');
+      try {
+        await apiClient.post('/auth/logout', refreshToken ? { refreshToken } : {});
+      } catch (e) {
+        console.error("Logout API failed", e);
       }
-      localStorage.removeItem('medichp_token');
-      localStorage.removeItem('medichp_refresh_token');
+      clearClientTokens();
     }
   },
   uploadFile: async (file: File, purpose: string = "General") => {

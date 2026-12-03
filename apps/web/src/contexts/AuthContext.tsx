@@ -37,27 +37,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = localStorage.getItem("medichp_token") || sessionStorage.getItem("medichp_token");
-      if (token) {
-        try {
-          const res = await AuthService.getProfile();
-          if (res.success && res.data) {
-            setUser(res.data);
-          } else {
-            localStorage.removeItem("medichp_token");
-            localStorage.removeItem("medichp_refresh_token");
-            sessionStorage.removeItem("medichp_token");
-            sessionStorage.removeItem("medichp_refresh_token");
-          }
-        } catch (error) {
-          console.error("Session expired or invalid token", error);
+      try {
+        // Hydrate session from HttpOnly cookies (withCredentials) or existing token,
+        // automatically triggering silent refresh via the refresh cookie if needed.
+        const res = await AuthService.getProfile();
+        if (res?.success && res.data) {
+          setUser(res.data);
+        } else {
           localStorage.removeItem("medichp_token");
           localStorage.removeItem("medichp_refresh_token");
           sessionStorage.removeItem("medichp_token");
           sessionStorage.removeItem("medichp_refresh_token");
         }
+      } catch {
+        localStorage.removeItem("medichp_token");
+        localStorage.removeItem("medichp_refresh_token");
+        sessionStorage.removeItem("medichp_token");
+        sessionStorage.removeItem("medichp_refresh_token");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkAuth();
